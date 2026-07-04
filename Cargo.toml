@@ -5,6 +5,7 @@ members = [
     "silica-typecheck",
     "silica-ir",
     "silica-verilog",
+    "silica-cli",
     "tpt-parse",
     "tpt-lint",
     "tpt-fmt",

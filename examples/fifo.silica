@@ -1,0 +1,59 @@
+// A 2-entry FIFO buffer, from verilog.txt §4.3. The full generic
+// `Fifo<T: Sized, depth: u32>` form from the spec needs const-generic array
+// storage (`[Reg<T>; depth]`), which is deferred until Phase 1's IR grows
+// Verilog-memory-array support; this concretely-typed, fixed-depth version
+// exercises the same registers/wires/when-chain patterns a real backend
+// would need, without that dependency.
+module Fifo(
+    clk: Clock,
+    rst: Reset,
+    push: In<Bit>,
+    push_data: In<u8>,
+    pop: In<Bit>,
+    out: Out<u8>,
+    empty: Out<Bit>,
+    full: Out<Bit>,
+) {
+    let slot0 = Reg<u8>(0);
+    let slot1 = Reg<u8>(0);
+    let head = Reg<Bit>(false);
+    let tail = Reg<Bit>(false);
+    let count = Reg<u8>(0);
+
+    let is_empty = Wire<Bit>(count.read() == 0);
+    let is_full = Wire<Bit>(count.read() == 2);
+    let do_push = Wire<Bit>(push.read() && !is_full.read());
+    let do_pop = Wire<Bit>(pop.read() && !is_empty.read());
+
+    on clk.rising {
+        when rst.read() {
+            count.write(0);
+            head.write(false);
+            tail.write(false);
+        } otherwise {
+            when do_push.read() {
+                when tail.read() {
+                    slot1.write(push_data.read());
+                } otherwise {
+                    slot0.write(push_data.read());
+                }
+                tail.write(!tail.read());
+            }
+            when do_pop.read() {
+                head.write(!head.read());
+            }
+            when do_push.read() && do_pop.read() {
+                count.write(count.read());
+            } otherwise when do_push.read() {
+                count.write(count.read() + 1);
+            } otherwise when do_pop.read() {
+                count.write(count.read() - 1);
+            }
+        }
+    }
+
+    let out_wire = Wire<u8>(when head.read() { slot1.read() } otherwise { slot0.read() });
+    out.write(out_wire.read());
+    empty.write(is_empty.read());
+    full.write(is_full.read());
+}

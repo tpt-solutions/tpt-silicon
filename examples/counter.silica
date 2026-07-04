@@ -1,0 +1,19 @@
+// A simple up-counter with synchronous reset and enable, from verilog.txt §3.1.
+module Counter(
+    clk: Clock,
+    rst: Reset,
+    enable: In<Bit>,
+    count: Out<u8>,
+) {
+    let counter = Reg<u8>(0);
+
+    on clk.rising {
+        when rst.read() {
+            counter.write(0);
+        } otherwise when enable.read() {
+            counter.write(counter.read() + 1);
+        }
+    }
+
+    count.write(counter.read());
+}

@@ -1,0 +1,64 @@
+// A UART transmitter, from verilog.txt §6.2. Bit shifting is expressed with
+// a dynamic bit-select (`shift_reg.read()[bit_index.read()]`) rather than a
+// shift operator, since Phase 1's operator set doesn't include `<<`/`>>` yet.
+enum State {
+    Idle,
+    Start,
+    Data,
+    Stop,
+}
+
+module UartTx(
+    clk: Clock,
+    rst: Reset,
+    data: In<u8>,
+    valid: In<Bit>,
+    ready: Out<Bit>,
+    tx: Out<Bit>,
+) {
+    let state = Reg<State>(State::Idle);
+    let shift_reg = Reg<u8>(0);
+    let bit_index = Reg<u8>(0);
+    let tx_reg = Reg<Bit>(true);
+    let ready_reg = Reg<Bit>(true);
+
+    on clk.rising {
+        when rst.read() {
+            state.write(State::Idle);
+            tx_reg.write(true);
+            ready_reg.write(true);
+        } otherwise {
+            match state.read() {
+                State::Idle => {
+                    when valid.read() {
+                        state.write(State::Start);
+                        shift_reg.write(data.read());
+                        bit_index.write(0);
+                        ready_reg.write(false);
+                    }
+                }
+                State::Start => {
+                    tx_reg.write(false);
+                    state.write(State::Data);
+                }
+                State::Data => {
+                    tx_reg.write(shift_reg.read()[bit_index.read()]);
+                    when bit_index.read() == 7 {
+                        state.write(State::Stop);
+                        bit_index.write(0);
+                    } otherwise {
+                        bit_index.write(bit_index.read() + 1);
+                    }
+                }
+                State::Stop => {
+                    tx_reg.write(true);
+                    state.write(State::Idle);
+                    ready_reg.write(true);
+                }
+            }
+        }
+    }
+
+    tx.write(tx_reg.read());
+    ready.write(ready_reg.read());
+}

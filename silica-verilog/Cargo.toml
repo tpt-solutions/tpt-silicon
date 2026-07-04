@@ -6,6 +6,11 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+silica-ir = { path = "../silica-ir" }
+
+[dev-dependencies]
+silica-parse = { path = "../silica-parse" }
+silica-typecheck = { path = "../silica-typecheck" }
 
 [lints]
 workspace = true
