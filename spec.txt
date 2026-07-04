@@ -1,0 +1,502 @@
+# TPT Silicon: Design & Architecture Document
+
+**Version:** 0.3.0
+**Date:** July 4, 2026
+**Brand:** TPT (Transceiver & Protocol Toolbox)
+**License:** Apache 2.0 (Fully Open Source)
+**Status:** Planning / Pre-Development
+
+---
+
+## 1. Purpose and Vision
+
+**TPT Silicon** is a fully open-source, from-scratch tooling suite for chip design and verification. Every tool is custom-built in Rust to be faster, more integrated, and more modern than existing solutions.
+
+**The Philosophy:**
+- **Build from scratch:** No wrappers, no forks, no dependencies on legacy codebases
+- **Speed first:** Rust-based tools optimized for performance from day one
+- **Integrated by design:** One unified suite, not a collection of separate tools glued together
+- **Specialized:** Optimized for modern workloads (AI accelerators, RISC-V, IoT)
+- **Modern UX:** Visual and code-based interfaces, not command-line only
+- **User choice:** AI is optional, everything is configurable
+
+**Why from scratch?**
+Existing open-source EDA tools (Yosys, OpenROAD, Verilator, Magic) are written in C++ with decades of accumulated technical debt. They were designed for different eras, different hardware, and different workflows. By building from scratch in Rust, we get:
+
+1. **10-100x faster** compilation and simulation (Rust + modern data structures)
+2. **Memory safety** without garbage collection (no segfaults, no memory leaks)
+3. **Parallel by default** (Rust's ownership model makes concurrency safe and easy)
+4. **Modern APIs** (designed for integration, not bolted on later)
+5. **Clean architecture** (no 30-year-old code paths to work around)
+
+---
+
+## 2. Tool Suite Overview
+
+Every tool is custom-built. No external EDA dependencies.
+
+| Tool | Purpose | Replaces | Why It's Better |
+|------|---------|----------|-----------------|
+| **tpt-parse** | Verilog/SystemVerilog parser and AST | Yosys frontend, Verilator parser | Faster parsing, better error messages, incremental parsing |
+| **tpt-lint** | Static analysis and linting | Verilator lint, verilator --lint-only | AI-assisted suggestions, auto-fix, configurable rules |
+| **tpt-fmt** | Code formatter | (nothing exists) | Prettier for Verilog, consistent style, auto-format on save |
+| **tpt-synth** | Logic synthesis (Verilog → gate netlist) | Yosys | Faster synthesis, better optimization, Rust-native IR |
+| **tpt-sim** | Cycle-accurate simulation | Verilator, Icarus Verilog | 10-50x faster, JIT compilation, integrated waveform output |
+| **tpt-wave** | Waveform viewer and analyzer | GTKWave | Modern UI, measurements, AI debugging, collaborative |
+| **tpt-place** | Placement and routing | OpenROAD | Specialized optimizers, visual feedback, faster convergence |
+| **tpt-drc** | Design rule checking | Magic | Real-time checking, visual overlay, auto-fix suggestions |
+| **tpt-doc** | Documentation generator | (nothing good exists) | Auto-generate from code, block diagrams, API docs |
+| **tpt-test** | Testbench generation and coverage | (manual process) | Auto-generate from interfaces, coverage analysis |
+
+### Tool Relationships
+Verilog Source Code
+│
+▼
+tpt-parse ──→ AST (Abstract Syntax Tree)
+│
+├──→ tpt-lint (static analysis)
+├──→ tpt-fmt (formatting)
+├──→ tpt-doc (documentation)
+├──→ tpt-test (testbench generation)
+│
+▼
+tpt-synth ──→ Gate Netlist (TPT IR)
+│
+├──→ tpt-sim (simulation + tpt-wave)
+│
+▼
+tpt-place ──→ Physical Layout (GDSII)
+│
+▼
+tpt-drc ──→ DRC Clean Layout
+
+---
+
+## 3. Shared Foundation: TPT IR
+
+All tools share a common **Intermediate Representation (IR)**. This is the key architectural decision that makes the suite fast and integrated.
+
+### 3.1 Why a Shared IR Matters
+
+In existing tools:
+- Yosys outputs a netlist in its own format
+- OpenROAD reads a different format
+- Verilator compiles to C++ in yet another format
+- Every tool boundary requires format conversion (slow, lossy, error-prone)
+
+In TPT Silicon:
+- All tools read and write the same IR
+- No format conversion between tools
+- Incremental updates (change one module, only reprocess that module)
+- Tools can share optimization passes
+
+### 3.2 TPT IR Design
+
+```rust
+// Core IR types (simplified)
+
+pub enum IRNode {
+    // Structural
+    Module(Module),
+    Port(Port),
+    Wire(Wire),
+    Instance(Instance),
+    
+    // Behavioral
+    Assign(Assign),
+    Always(Always),
+    If(IfNode),
+    Case(CaseNode),
+    
+    // Primitives
+    And(Gate),
+    Or(Gate),
+    Not(Gate),
+    Mux(Mux),
+    Register(Register),
+    Memory(Memory),
+}
+
+pub struct Module {
+    pub name: String,
+    pub ports: Vec<Port>,
+    pub body: Vec<IRNode>,
+    pub metadata: Metadata,
+}
+
+pub struct Metadata {
+    pub source_location: SourceLocation,
+    pub timing: Option<TimingInfo>,
+    pub power: Option<PowerInfo>,
+    pub area: Option<AreaInfo>,
+}
+3.3 IR Properties
+Typed: Every node has explicit types (bit widths, signedness)
+Annotated: Metadata flows through the IR (timing, power, area)
+Incremental: Changes to one module don't invalidate the entire IR
+Serializable: IR can be saved to disk, shared between tools
+Versioned: IR format is versioned for forward/backward compatibility
+4. Individual Tool Specifications
+4.1 tpt-parse: Verilog Parser
+Purpose: Parse Verilog/SystemVerilog into TPT AST
+Key Features:
+Full IEEE 1364-2005 Verilog support
+Subset of SystemVerilog (interfaces, classes, assertions)
+Incremental parsing (only reparse changed files)
+Error recovery (continue parsing after errors, show all errors at once)
+Source location tracking (exact line/column for every AST node)
+Macro expansion with traceability
+Performance Target:
+Parse 100,000 lines of Verilog in < 500ms
+Incremental reparse of changed file in < 50ms
+Architecture:
+Hand-written recursive descent parser (faster than parser generators)
+Arena-based memory allocation (fast, no fragmentation)
+Parallel file parsing (multiple files parsed simultaneously)
+4.2 tpt-synth: Logic Synthesis
+Purpose: Transform Verilog AST into optimized gate-level netlist
+Key Features:
+Technology-independent optimization (boolean simplification, constant folding)
+Technology mapping (map to specific cell library)
+Sequential optimization (state machine encoding, retiming)
+Resource sharing (share multipliers, adders across operations)
+Custom optimization passes (plugin system)
+Specialized passes for AI accelerators (systolic array optimization)
+Specialized passes for RISC-V (instruction decode optimization)
+Performance Target:
+Synthesize 100,000-gate design in < 5 seconds
+10-50x faster than Yosys for equivalent designs
+Architecture:
+Multi-threaded optimization passes
+SSA (Static Single Assignment) form for combinational logic
+Graph-based representation for fast traversal
+Memoization of optimization results
+4.3 tpt-sim: Cycle-Accurate Simulator
+Purpose: Simulate designs at RTL and gate level
+Key Features:
+Event-driven simulation (only evaluate changed signals)
+JIT compilation to native code (via Cranelift)
+Four-state simulation (0, 1, X, Z)
+SystemVerilog assertions support
+VCD/FST waveform output
+Integrated with tpt-wave (stream waveforms in real-time)
+Co-simulation interface (connect to external models)
+Performance Target:
+10-50x faster than Verilator for large designs
+Simulate 1 billion cycles in < 1 minute (for moderate designs)
+Real-time waveform streaming (no post-processing delay)
+Architecture:
+Two-phase evaluation (combinational then sequential)
+JIT compilation via Cranelift (Rust-native JIT)
+Parallel event processing (multi-core simulation)
+Memory-mapped signal storage (cache-friendly)
+4.4 tpt-wave: Waveform Viewer
+Purpose: Visualize and analyze simulation waveforms
+Key Features:
+Modern dark-mode UI (Tauri + React)
+Real-time streaming from tpt-sim (view while simulating)
+Zoom, pan, cursors, measurements
+Protocol decoders (UART, SPI, I2C, JTAG, custom)
+Signal grouping and filtering
+Annotation and sharing (export annotated screenshots)
+AI-assisted debugging ("why is this signal stuck at X?")
+Comparison mode (compare two simulation runs)
+Performance Target:
+Render 1 million samples in < 100ms
+Smooth 60fps scrolling through large waveforms
+Open 10GB VCD file in < 5 seconds
+Architecture:
+GPU-accelerated rendering (WebGPU via Tauri)
+Chunked waveform loading (don't load entire file into memory)
+Compressed waveform storage (FST format + custom compression)
+Virtual scrolling (only render visible signals)
+4.5 tpt-place: Placement and Routing
+Purpose: Transform gate netlist into physical layout
+Key Features:
+Global placement (analytical, force-directed)
+Detailed placement (legalization, timing-driven)
+Global routing (channel routing, maze routing)
+Detailed routing (DRC-clean tracks)
+Clock tree synthesis
+Power grid generation
+Specialized optimizers:
+AI accelerator optimizer (systolic array aware)
+RISC-V optimizer (instruction cache placement)
+Low-power optimizer (clock gating, power domains)
+Visual feedback during P&R (see placement in real-time)
+Incremental P&R (change one module, only re-route affected areas)
+Performance Target:
+Place and route 100,000-gate design in < 30 seconds
+5-20x faster than OpenROAD for equivalent designs
+Architecture:
+Multi-threaded placement (partition design, place in parallel)
+GPU-accelerated routing (maze routing on GPU)
+Incremental updates (don't re-route unchanged areas)
+Real-time visualization during optimization
+4.6 tpt-drc: Design Rule Checker
+Purpose: Verify physical layout against fabrication rules
+Key Features:
+Real-time DRC (check as you edit layout)
+Visual error overlay (highlight violations in layout editor)
+Auto-fix suggestions for common violations
+Custom rule definitions (user-defined checks)
+Multi-PDK support (SkyWater 130nm, GF180MCU, etc.)
+LVS (Layout vs. Schematic) checking
+Antenna violation checking
+Density checking
+Performance Target:
+Check 1M polygon layout in < 10 seconds
+Real-time incremental checking (< 100ms per edit)
+Architecture:
+Spatial indexing (R-tree for fast polygon queries)
+Parallel rule evaluation (different rules run on different cores)
+Incremental checking (only recheck modified regions)
+4.7 tpt-lint: Static Analyzer
+Purpose: Find bugs, style issues, and optimization opportunities in Verilog code
+Key Features:
+200+ built-in rules (coding style, potential bugs, synthesis issues)
+Configurable rule sets (strict, relaxed, custom)
+Auto-fix for common issues
+AI-assisted suggestions (optional)
+CI/CD integration (JSON output for automated pipelines)
+Metrics reporting (complexity, coverage, quality scores)
+Architecture:
+AST-based analysis (operates on tpt-parse output)
+Dataflow analysis (track signal propagation)
+Parallel rule evaluation
+4.8 tpt-test: Testbench Generator
+Purpose: Auto-generate testbenches and measure coverage
+Key Features:
+Generate testbenches from module interfaces
+Constrained random stimulus generation
+Functional coverage tracking
+Code coverage (line, branch, toggle, FSM)
+Assertion generation from specifications
+Regression test management
+Coverage-driven verification (stop when coverage targets met)
+4.9 tpt-doc: Documentation Generator
+Purpose: Auto-generate documentation from designs
+Key Features:
+Extract documentation from code comments
+Generate block diagrams from module hierarchy
+Generate signal tables from port definitions
+API documentation for IP cores
+Export to Markdown, PDF, HTML
+Living documentation (auto-update when code changes)
+5. AI Integration: Optional and Standardized
+5.1 Philosophy
+100% optional: Every tool works perfectly without AI
+User choice: Support any AI provider via standard protocols
+Privacy-first: Local models work out of the box
+Transparent: Clear indication when AI is being used
+Standardized: MCP (Model Context Protocol) and REST APIs
+5.2 Integration Points
+AI can enhance (but never replace) any tool:
+Tool
+AI Enhancement
+Provider Agnostic
+tpt-parse
+Error message improvement, code suggestions
+✅
+tpt-lint
+Bug pattern detection, fix suggestions
+✅
+tpt-synth
+Optimization strategy selection
+✅
+tpt-sim
+Test case generation, failure analysis
+✅
+tpt-wave
+Signal anomaly detection, root cause analysis
+✅
+tpt-place
+Placement strategy, timing optimization hints
+✅
+tpt-test
+Testbench generation, coverage gap analysis
+✅
+tpt-doc
+Documentation writing, diagram generation
+✅
+5.3 MCP Client Architecture
+pub trait AIProvider {
+    async fn complete(&self, context: &str, prompt: &str) -> Result<String>;
+    async fn analyze(&self, code: &str) -> Result<AnalysisResult>;
+    async fn generate(&self, spec: &str) -> Result<String>;
+}
+
+pub struct MCPClient { /* ... */ }
+pub struct OpenAIClient { /* ... */ }
+pub struct AnthropicClient { /* ... */ }
+pub struct OllamaClient { /* ... */ }
+
+pub struct AIConfig {
+    pub enabled: bool,
+    pub provider: String,
+    pub model: String,
+    pub endpoint: String,
+    pub api_key: Option<String>,  // None for local models
+    pub features: Vec<String>,    // Enabled AI features
+}
+5.4 Configuration
+# tpt-silicon.toml
+
+[ai]
+enabled = false  # Disabled by default
+
+[ai.provider]
+type = "mcp"  # "mcp", "openai", "anthropic", "ollama"
+endpoint = "http://localhost:11434"
+model = "llama3"
+
+[ai.features]
+code_completion = true
+lint_suggestions = true
+test_generation = false
+documentation = false
+waveform_analysis = false
+6. System Architecture
+┌─────────────────────────────────────────────────────────────┐
+│                 TPT Silicon Desktop App                     │
+│              (Tauri - Rust Backend + React Frontend)        │
+├─────────────────────────────────────────────────────────────┤
+│  Frontend (React + TypeScript + WebGPU)                     │
+│  ├─ Monaco Editor (code editing, tpt-lint integration)      │
+│  ├─ Schematic Editor (visual design)                        │
+│  ├─ tpt-wave (waveform viewer, WebGPU rendering)            │
+│  ├─ Layout Editor (tpt-drc overlay)                         │
+│  ├─ Build Dashboard (progress, logs, errors)                │
+│  ├─ AI Assistant Panel (optional, collapsible)              │
+│  └─ Documentation Viewer (tpt-doc output)                   │
+├─────────────────────────────────────────────────────────────┤
+│  Backend (Rust)                                             │
+│  ├─ Tool Orchestrator                                       │
+│  │  ├─ Pipeline execution (parse → lint → synth → sim)     │
+│  │  ├─ Incremental builds (only rebuild changed modules)    │
+│  │  ├─ Parallel execution (multi-core by default)           │
+│  │  └─ Progress reporting (real-time UI updates)            │
+│  ├─ TPT IR Engine                                           │
+│  │  ├─ IR storage and versioning                            │
+│  │  ├─ Incremental IR updates                               │
+│  │  └─ Cross-tool IR queries                                │
+│  ├─ AI Integration (Optional)                               │
+│  │  ├─ MCP Client                                           │
+│  │  ├─ OpenAI/Anthropic/Ollama clients                      │
+│  │  └─ Feature toggles                                      │
+│  ├─ Project Manager                                         │
+│  │  ├─ File watching and incremental parsing                │
+│  │  ├─ Dependency resolution                                │
+│  │  └─ Build configuration                                  │
+│  └─ Plugin System                                           │
+│     ├─ Custom optimization passes                           │
+│     ├─ Custom DRC rules                                     │
+│     └─ Custom protocol decoders                             │
+└─────────────────────────────────────────────────────────────┘
+7. Technology Stack
+7.1 Core (Rust)
+Language: Rust (edition 2024)
+Async Runtime: tokio
+Serialization: serde + serde_json + bincode (for IR)
+Error Handling: thiserror + anyhow + miette (beautiful errors)
+CLI: clap
+Testing: cargo test + proptest (property-based testing)
+Benchmarking: criterion
+7.2 JIT Compiler (for tpt-sim)
+JIT Backend: Cranelift (Rust-native, fast compilation)
+Alternative: LLVM via inkwell (for maximum performance)
+7.3 Desktop App
+Framework: Tauri v2
+Frontend: React 18 + TypeScript
+Editor: Monaco Editor
+Styling: Tailwind CSS
+Rendering: WebGPU (for tpt-wave)
+Build: Vite
+7.4 Data Structures
+Arena Allocation: bumpalo (fast, no fragmentation)
+Graphs: petgraph (for netlist representation)
+Spatial Indexing: rstar (R-tree for DRC)
+Concurrent Maps: dashmap
+8. Development Roadmap
+Phase 1: Parser + Linter + Formatter (Months 1-4)
+Goal: Best-in-class Verilog parsing and analysis
+tpt-parse: Full Verilog-2005 parser
+tpt-parse: Incremental parsing engine
+tpt-lint: 50 core rules
+tpt-fmt: Code formatter
+tpt-doc: Basic documentation generator
+CLI tools with beautiful error output
+Unit tests and benchmarks
+Phase 2: Synthesis + Simulation (Months 4-10)
+Goal: Fastest open-source synthesis and simulation
+TPT IR design and implementation
+tpt-synth: Technology-independent optimization
+tpt-synth: Technology mapping (SkyWater 130nm)
+tpt-sim: Event-driven simulation engine
+tpt-sim: JIT compilation via Cranelift
+tpt-wave: Waveform viewer (WebGPU)
+tpt-test: Basic testbench generation
+Performance benchmarks vs Yosys/Verilator
+Phase 3: Physical Design (Months 10-16)
+Goal: Integrated place & route + DRC
+tpt-place: Global placement (analytical)
+tpt-place: Detailed placement (legalization)
+tpt-place: Global routing
+tpt-place: Detailed routing
+tpt-drc: Design rule checking
+tpt-drc: Layout vs. schematic
+PDK support (SkyWater 130nm)
+GDSII export
+Phase 4: Desktop App + Integration (Months 16-20)
+Goal: Unified IDE experience
+Tauri desktop app
+Monaco editor integration
+Build dashboard
+Real-time linting in editor
+Integrated waveform viewer
+Layout editor with DRC overlay
+Project management UI
+Installation packages (Windows, macOS, Linux)
+Phase 5: AI + Specialization (Months 20-24)
+Goal: Optional AI features + specialized optimizers
+AI abstraction layer (MCP, OpenAI, Anthropic, Ollama)
+AI-assisted linting and code completion
+AI-assisted waveform debugging
+AI accelerator optimizer (systolic arrays)
+RISC-V optimizer
+Low-power optimizer
+Plugin system for custom passes
+9. Performance Philosophy
+Every tool is built with measurable performance targets:
+Operation
+Target
+Comparison
+Parse 100K lines Verilog
+< 500ms
+Yosys: ~5s
+Synthesize 100K gates
+< 5s
+Yosys: ~30s
+Simulate 1B cycles
+< 60s
+Verilator: ~5min
+Open 10GB waveform
+< 5s
+GTKWave: ~30s
+P&R 100K gates
+< 30s
+OpenROAD: ~3min
+DRC 1M polygons
+< 10s
+Magic: ~60s
+Lint 100K lines
+< 1s
+Verilator lint: ~10s
+How we achieve this:
+Rust: Zero-cost abstractions, no GC pauses
+Parallelism: Multi-core by default, safe concurrency
+Incremental: Only reprocess what changed
+JIT: Compile simulation to native code at runtime
+Arena allocation: Fast memory, no fragmentation
+GPU acceleration: Waveform rendering, maze routing
+Cache-friendly: Data structures designed for CPU cache lines

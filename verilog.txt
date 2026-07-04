@@ -1,0 +1,760 @@
+TPT Silica
+
+# TPT Silica: Complete Design & Implementation Document
+
+**Version:** 0.2.0
+**Date:** July 4, 2026
+**Brand:** TPT Silicon
+**License:** Apache 2.0 (Fully Open Source)
+**Status:** Design / Pre-Implementation
+
+---
+
+## 1. Purpose and Vision
+
+**TPT Silica** is a modern hardware description language designed from the ground up to be safer, more expressive, and more productive than Verilog/SystemVerilog.
+
+**The Problem with Verilog:**
+- 40-year-old design with accumulated technical debt
+- Weak type system (everything is bits)
+- Confusing semantics (blocking vs non-blocking)
+- No real module system or package management
+- Poor error messages
+- Not AI-friendly (weak types make AI code generation dangerous)
+
+**The Silica Solution:**
+- Strong, static type system with generics
+- Explicit concurrency (no implicit shared state)
+- Modern syntax (Rust-inspired, familiar to software engineers)
+- Cargo-like package management
+- Beautiful error messages with suggestions
+- AI-native design (types make AI generation safe)
+- Compiles to Verilog (full compatibility) + native TPT IR (optimal performance)
+
+**The Vision:**
+To become the "Rust of hardware" — a language that makes chip design as safe, fast, and enjoyable as modern software development.
+
+---
+
+## 2. Design Philosophy
+
+### 2.1 Core Principles
+
+1. **Safety First**
+   - Catch bugs at compile time, not in silicon
+   - No undefined behavior
+   - Explicit over implicit
+   - Type system prevents entire classes of errors
+
+2. **Performance Without Compromise**
+   - Zero-cost abstractions (no runtime overhead)
+   - Predictable performance (no GC pauses, no dynamic allocation in hardware)
+   - Compiles to optimal Verilog/native code
+
+3. **Expressiveness**
+   - Modern language features (generics, pattern matching, enums)
+   - Concise syntax (less boilerplate than Verilog)
+   - Powerful abstractions without sacrificing control
+
+4. **Tooling Excellence**
+   - Fast compiler (incremental, parallel)
+   - Beautiful error messages (like Rust)
+   - Integrated with IDE (real-time feedback)
+   - AI-friendly (types enable safe code generation)
+
+5. **Compatibility**
+   - Compiles to standard Verilog (works with any tool)
+   - Can import existing Verilog modules
+   - Gradual adoption (no need to rewrite everything)
+
+6. **Adaptability**
+   - Modular architecture (easy to extend)
+   - Plugin system (custom passes, linters, code generators)
+   - Well-defined APIs (third-party tool integration)
+   - Configuration-driven (behavior can be customized)
+
+7. **AI-Native**
+   - Strong types enable safe AI code generation
+   - Structured AST output (easy for AI to manipulate)
+   - Rich metadata (AI can reason about designs)
+   - MCP integration (standardized AI protocol)
+
+---
+
+## 3. Language Overview
+
+### 3.1 Basic Structure
+
+Every Silica program is a collection of **modules** (like Verilog modules, but with types).
+
+```silica
+// A simple module
+module Counter(
+    clk: Clock,
+    rst: Reset,
+    enable: In<Bit>,
+    count: Out<u8>,
+) {
+    let counter = Reg<u8>(0);
+    
+    on clk.rising {
+        when rst.read() {
+            counter.write(0);
+        } otherwise when enable.read() {
+            counter.write(counter.read() + 1);
+        }
+    }
+    
+    count.write(counter.read());
+}
+3.2 Key Concepts
+Ports are typed:
+// Input, output, inout with explicit types
+module Example(
+    clk: Clock,              // Special clock type
+    rst: Reset,              // Special reset type
+    data_in: In<u32>,        // 32-bit input
+    data_out: Out<u32>,      // 32-bit output
+    bidir: InOut<u8>,        // 8-bit bidirectional
+) {
+    // ...
+}
+Registers are explicit:
+// No confusion about blocking vs non-blocking
+let reg_a = Reg<u8>(0);      // 8-bit register, initial value 0
+let reg_b = Reg<Bit>(false); // 1-bit register (flip-flop)
+
+on clk.rising {
+    reg_a.write(42);         // Explicit write on clock edge
+    reg_b.write(true);
+}
+Wires are combinational:
+// Combinational logic (no registers)
+let wire_a = Wire<u8>(reg_a.read() + reg_b.read());
+let wire_b = Wire<Bit>(wire_a > 100);
+4. Type System
+The type system is Silica's killer feature. It prevents entire classes of hardware bugs at compile time.
+4.1 Primitive Types
+// Bit types (hardware-native)
+let a: Bit = true;           // 1-bit (like Verilog's reg/wire)
+let b: u8 = 255;             // 8-bit unsigned
+let c: i16 = -100;           // 16-bit signed
+let d: u32 = 0xDEADBEEF;     // 32-bit unsigned
+
+// Fixed-point (for DSP)
+let e: Fixed<16, 8> = 3.14;  // 16-bit total, 8-bit fractional
+
+// Arrays
+let f: [u8; 10] = [0; 10];   // Array of 10 u8s, initialized to 0
+let g: [Bit; 32] = [false; 32]; // 32-bit array
+4.2 Enums (Algebraic Data Types)
+// State machines become type-safe
+enum State {
+    Idle,
+    Read(u8),           // State with data
+    Write { addr: u16, data: u32 },  // State with named fields
+    Error(ErrorCode),
+}
+
+enum ErrorCode {
+    Timeout,
+    BusError,
+    InvalidAddress,
+}
+
+// Pattern matching with exhaustiveness checking
+match state.read() {
+    Idle => { /* ... */ }
+    Read(addr) => { /* addr is u8 here */ }
+    Write { addr, data } => { /* both fields available */ }
+    Error(code) => { /* handle error */ }
+}
+// Compiler error if you forget a case!
+4.3 Generics (Type Parameters)
+// Generic FIFO (works for any type)
+module Fifo<T: Sized, depth: u32>(
+    clk: Clock,
+    rst: Reset,
+    push: In<(T, Bit)>,      // (data, valid)
+    pop: In<Bit>,
+    out: Out<T>,
+    empty: Out<Bit>,
+    full: Out<Bit>,
+) {
+    let memory: [Reg<T>; depth] = [Reg<T>(T::default()); depth];
+    let write_ptr = Reg<u32>(0);
+    let read_ptr = Reg<u32>(0);
+    let count = Reg<u32>(0);
+    
+    // Compiler knows T's size, generates optimal hardware
+}
+
+// Usage
+let fifo_u8 = Fifo<u8, 16>(...);   // 16-entry FIFO of u8
+let fifo_u32 = Fifo<u32, 8>(...);  // 8-entry FIFO of u32
+4.4 Type Constraints
+// Constrain generic parameters
+module Adder<T: Numeric>(
+    a: In<T>,
+    b: In<T>,
+    sum: Out<T>,
+) {
+    // T must implement Numeric trait (supports +, -, *, /)
+    sum.write(a.read() + b.read());
+}
+
+// Constrain bit widths
+module WideAdder<T: u32..u64>(  // T must be between 32 and 64 bits
+    a: In<T>,
+    b: In<T>,
+    sum: Out<T>,
+) {
+    sum.write(a.read() + b.read());
+}
+4.5 Type Safety Examples
+No more width mismatch bugs:
+// Verilog: This compiles but is wrong
+wire [7:0] a;
+wire [15:0] b;
+assign b = a;  // Silent truncation or extension
+
+// Silica: Compiler error
+let a: u8 = 255;
+let b: u16 = a;  // ERROR: cannot assign u8 to u16
+let b: u16 = a as u16;  // Explicit cast required
+No more uninitialized registers:
+// Verilog: Forgot to initialize, gets random value
+reg [7:0] counter;  // What's the initial value? Who knows!
+
+// Silica: Must provide initial value
+let counter = Reg<u8>(0);  // Explicit initial value
+No more incomplete case statements:
+// Verilog: Missing case, infers latch
+case (state)
+    2'b00: next_state = 2'b01;
+    2'b01: next_state = 2'b10;
+    // Forgot 2'b10 and 2'b11!
+endcase
+
+// Silica: Compiler error
+match state.read() {
+    State::A => next_state.write(State::B),
+    State::B => next_state.write(State::C),
+    // ERROR: non-exhaustive patterns: `State::C`, `State::D` not covered
+}
+5. Concurrency Model
+Hardware is inherently parallel. Silica makes concurrency explicit and safe.
+5.1 Clock Domains
+// Explicit clock domains
+module DualClockFifo(
+    clk_write: Clock,
+    clk_read: Clock,
+    // ...
+) {
+    // Compiler knows these are different clock domains
+    // Generates proper synchronization (FIFO, handshake, etc.)
+}
+5.2 Processes (Sequential Logic)
+// Sequential logic (runs on clock edge)
+on clk.rising {
+    // This block runs once per clock cycle
+    reg_a.write(reg_a.read() + 1);
+}
+
+// Multiple processes (all run in parallel)
+on clk.rising {
+    process_a.write(process_a.read() + 1);
+}
+
+on clk.rising {
+    process_b.write(process_b.read() * 2);
+}
+5.3 Combinational Logic
+// Combinational logic (no clock, always active)
+let sum = Wire<u8>(a.read() + b.read());
+let mux_out = Wire<u8>(
+    when sel.read() { a.read() } otherwise { b.read() }
+);
+5.4 No Implicit Shared State
+// Verilog: Two processes writing to same register (race condition!)
+always @(posedge clk) begin
+    if (condition_a) reg_x <= value_a;
+end
+
+always @(posedge clk) begin
+    if (condition_b) reg_x <= value_b;  // Who wins? Undefined!
+end
+
+// Silica: Compiler error
+on clk.rising {
+    when condition_a {
+        reg_x.write(value_a);
+    }
+}
+
+on clk.rising {
+    when condition_b {
+        reg_x.write(value_b);  // ERROR: reg_x written by multiple processes
+    }
+}
+
+// Fix: Explicit arbitration
+let arbiter = Wire<Bit>(condition_a && !condition_b);
+on clk.rising {
+    when arbiter.read() {
+        reg_x.write(value_a);
+    } otherwise when condition_b {
+        reg_x.write(value_b);
+    }
+}
+6. Module System
+6.1 Module Definition
+module UartTx(
+    clk: Clock,
+    rst: Reset,
+    data: In<u8>,
+    valid: In<Bit>,
+    ready: Out<Bit>,
+    tx: Out<Bit>,
+) where clk.freq == 50.MHz, baud == 115200 {
+    // Module body
+}
+6.2 Module Instantiation
+module TopLevel {
+    // Instantiate modules
+    let uart = UartTx(
+        clk: system_clk,
+        rst: system_rst,
+        data: tx_data,
+        valid: tx_valid,
+        ready: tx_ready,
+        tx: uart_tx_pin,
+    );
+    
+    let counter = Counter(
+        clk: system_clk,
+        rst: system_rst,
+        enable: count_enable,
+        count: count_value,
+    );
+}
+6.3 Package Management (Cargo-like)
+Project structure:
+my-chip/
+├── Silica.toml          # Package manifest
+├── src/
+│   ├── main.silica      # Top-level module
+│   ├── uart.silica      # UART module
+│   └── lib.silica       # Library exports
+├── tests/
+│   └── uart_test.silica # Testbenches
+└── deps/                # Dependencies (auto-managed)
+Silica.toml:
+[package]
+name = "my-chip"
+version = "0.1.0"
+authors = ["Your Name <you@example.com>"]
+description = "My first Silica chip"
+
+[dependencies]
+tpt-uart = "1.2.0"
+tpt-spi = { git = "https://github.com/tpt/silica-spi", rev = "abc123" }
+riscv-core = "0.5.0"
+
+[dev-dependencies]
+tpt-testbench = "0.3.0"
+
+[build]
+target = "skywater-130nm"
+optimization = "area"  # or "speed", "power"
+Commands:
+$ tpt build              # Build the project
+$ tpt test               # Run tests
+$ tpt simulate           # Run simulation
+$ tpt synth              # Synthesize to gate netlist
+$ tpt place              # Place and route
+$ tpt export gdsii       # Export to GDSII for fabrication
+
+$ tpt add tpt-i2c        # Add dependency
+$ tpt update             # Update dependencies
+$ tpt doc                # Generate documentation
+7. Implementation Tools & Architecture
+7.1 Core Toolchain Components
+Parser (silica-parse)
+Purpose: Parse Silica source code into Abstract Syntax Tree (AST)
+Implementation:
+Language: Rust
+Parser Generator: Hand-written recursive descent (faster than parser generators)
+Alternative: nom crate (parser combinator library)
+Features:
+Incremental parsing (only reparse changed files)
+Error recovery (continue after errors, show all errors)
+Source location tracking (exact line/column for every AST node)
+Macro expansion with traceability
+Dependencies:
+[dependencies]
+logos = "0.13"           # Fast lexer
+serde = "1.0"            # Serialization
+serde_json = "1.0"       # JSON output
+thiserror = "1.0"        # Error handling
+Type Checker (silica-typecheck)
+Purpose: Verify types, check constraints, infer types
+Implementation:
+Language: Rust
+Algorithm: Hindley-Milner type inference (like Rust, OCaml)
+Features:
+Type inference (reduce explicit type annotations)
+Constraint solving (generic type parameters)
+Trait resolution (check trait implementations)
+Exhaustiveness checking (pattern matching)
+Dependencies:
+[dependencies]
+chalk = "0.9"            # Type inference engine (from Rust compiler)
+petgraph = "0.6"         # Graph algorithms (for constraint solving)
+IR Builder (silica-ir)
+Purpose: Convert AST to intermediate representation (IR)
+Implementation:
+Language: Rust
+IR Format: Custom SSA (Static Single Assignment) form
+Features:
+Typed IR (preserves type information)
+Metadata annotations (timing, power, area estimates)
+Incremental updates (change one module, only rebuild that)
+Serializable (can save/load IR to disk)
+Dependencies:
+[dependencies]
+bincode = "1.3"          # Binary serialization (fast IR storage)
+Verilog Backend (silica-verilog)
+Purpose: Generate Verilog from IR
+Implementation:
+Language: Rust
+Features:
+Clean, readable Verilog output
+Preserves module hierarchy
+Generates testbenches
+Supports multiple Verilog dialects (Verilog-2005, SystemVerilog)
+TPT IR Backend (silica-tptir)
+Purpose: Generate TPT's native IR for TPT tools
+Implementation:
+Language: Rust
+Features:
+Optimized for TPT toolchain (tpt-synth, tpt-place)
+Rich metadata (timing, power, area)
+Incremental compilation support
+Simulation Backend (silica-sim)
+Purpose: Compile to simulation code
+Implementation:
+Language: Rust
+JIT Compiler: Cranelift (Rust-native JIT)
+Features:
+Event-driven simulation
+JIT compilation to native code
+Integrated waveform output (VCD/FST)
+7.2 Development Tools
+Language Server (silica-ls)
+Purpose: Provide IDE integration (VS Code, Neovim, etc.)
+Implementation:
+Language: Rust
+Protocol: Language Server Protocol (LSP)
+Features:
+Real-time error checking
+Code completion
+Go to definition
+Find references
+Hover documentation
+Refactoring tools
+Semantic highlighting
+Dependencies:
+[dependencies]
+tower-lsp = "0.20"       # LSP server framework
+tokio = "1.0"            # Async runtime
+Formatter (silica-fmt)
+Purpose: Format Silica code consistently
+Implementation:
+Language: Rust
+Algorithm: Pretty-printer with configurable rules
+Features:
+Configurable style (indentation, line length, etc.)
+Auto-format on save (via language server)
+CI integration (check formatting)
+Linter (silica-lint)
+Purpose: Find bugs, style issues, optimization opportunities
+Implementation:
+Language: Rust
+Architecture: Pluggable rule system
+Features:
+200+ built-in rules
+Configurable rule sets
+Auto-fix for common issues
+Custom rules (user-defined)
+Package Manager (tpt)
+Purpose: Manage dependencies, build projects
+Implementation:
+Language: Rust
+Features:
+Dependency resolution (like Cargo)
+Build orchestration
+Test runner
+Documentation generator
+7.3 Plugin System
+Purpose: Allow third-party extensions
+Architecture:
+// Plugin trait
+pub trait SilicaPlugin {
+    fn name(&self) -> &str;
+    fn version(&self) -> &str;
+    
+    // Hooks into compiler pipeline
+    fn on_parse(&self, ast: &mut AST) -> Result<()>;
+    fn on_typecheck(&self, ir: &mut IR) -> Result<()>;
+    fn on_codegen(&self, ir: &IR, output: &mut CodeGenerator) -> Result<()>;
+}
+
+// Load plugins from config
+// Silica.toml
+[plugins]
+my-custom-linter = { path = "./plugins/my-linter" }
+Plugin Types:
+Lint Rules - Custom static analysis
+Code Generators - Custom backends (e.g., VHDL, Chisel)
+Optimization Passes - Custom IR transformations
+Documentation Generators - Custom doc formats
+8. Making Silica Easy to Adapt
+8.1 Modular Architecture
+Principle: Every component is a separate crate (Rust library)
+silica/
+├── silica-parse/        # Parser (can be used standalone)
+├── silica-typecheck/    # Type checker (can be used standalone)
+├── silica-ir/           # IR definitions (can be used standalone)
+├── silica-verilog/      # Verilog backend (can be replaced)
+├── silica-tptir/        # TPT IR backend (can be replaced)
+├── silica-sim/          # Simulation backend (can be replaced)
+├── silica-ls/           # Language server (can be used standalone)
+├── silica-fmt/          # Formatter (can be used standalone)
+├── silica-lint/         # Linter (can be extended)
+└── silica-cli/          # CLI tool (ties everything together)
+Benefits:
+Users can use individual components (e.g., just the parser)
+Easy to replace backends (e.g., write a VHDL backend)
+Clear separation of concerns
+Independent versioning
+8.2 Configuration-Driven Behavior
+Principle: Behavior can be customized via configuration files
+Example: Custom lint rules
+# silica-lint.toml
+[rules]
+naming-convention = "snake_case"
+max-module-size = 500
+require-initial-values = true
+
+[custom-rules]
+my-rule = { path = "./rules/my-rule.rs" }
+Example: Custom code generation
+# Silica.toml
+[build]
+backend = "verilog"  # or "tptir", "vhdl", "custom"
+optimization = "area"
+target = "skywater-130nm"
+
+[build.custom-backend]
+path = "./backends/my-backend"
+8.3 Well-Defined APIs
+Principle: All components expose clean, documented APIs
+Example: Using the parser as a library
+use silica_parse::Parser;
+use silica_ir::AST;
+
+let source = std::fs::read_to_string("main.silica")?;
+let mut parser = Parser::new(&source);
+let ast: AST = parser.parse()?;
+
+// Now you can work with the AST
+for module in &ast.modules {
+    println!("Module: {}", module.name);
+}
+Example: Writing a custom backend
+use silica_ir::IR;
+use silica_codegen::CodeGenerator;
+
+pub struct MyBackend;
+
+impl CodeGenerator for MyBackend {
+    fn generate(&self, ir: &IR) -> Result<String> {
+        // Your custom code generation logic
+        let mut output = String::new();
+        for module in &ir.modules {
+            output.push_str(&self.generate_module(module)?);
+        }
+        Ok(output)
+    }
+}
+8.4 Extensible Type System
+Principle: Users can define custom types and traits
+Example: Custom type
+// Define a custom type
+struct MyType {
+    field1: u8,
+    field2: u16,
+}
+
+// Define operations on it
+impl MyType {
+    fn new(a: u8, b: u16) -> Self {
+        MyType { field1: a, field2: b }
+    }
+    
+    fn add(self, other: Self) -> Self {
+        MyType {
+            field1: self.field1 + other.field1,
+            field2: self.field2 + other.field2,
+        }
+    }
+}
+Example: Custom trait
+// Define a trait (interface)
+trait Serializable {
+    fn serialize(self) -> [u8];
+    fn deserialize(data: [u8]) -> Self;
+}
+
+// Implement it for your type
+impl Serializable for MyType {
+    fn serialize(self) -> [u8] {
+        // Custom serialization logic
+    }
+    
+    fn deserialize(data: [u8]) -> Self {
+        // Custom deserialization logic
+    }
+}
+
+9. Making Silica AI-Friendly
+9.1 Why Types Matter for AI
+Problem with Verilog:
+// AI generates this Verilog
+wire [7:0] counter;
+assign counter = counter + 1;  // Looks fine, but counter is a wire, not a reg!
+// Compiles, but creates a combinational loop (hardware hangs)
+Silica catches this:
+// AI generates this Silica
+let counter = Wire<u8>(counter.read() + 1);  // ERROR: Wire can't reference itself
+// Compiler catches the error immediately
+Benefits:
+AI can generate code with confidence (compiler validates)
+Fewer simulation iterations (bugs caught at compile time)
+Safer automated code generation
+Better code quality
+9.2 Structured AST Output
+Principle: AST is serializable and well-documented
+Example: JSON AST output
+$ silica parse main.silica --output json
+{
+  "modules": [
+    {
+      "name": "Counter",
+      "ports": [
+        {
+          "name": "clk",
+          "type": "Clock",
+          "direction": "input"
+        },
+        {
+          "name": "count",
+          "type": {
+            "primitive": "u8"
+          },
+          "direction": "output"
+        }
+      ],
+      "body": [
+        {
+          "kind": "register",
+          "name": "counter",
+          "type": {
+            "primitive": "u8"
+          },
+          "initial_value": 0
+        }
+      ]
+    }
+  ]
+}
+Benefits:
+AI can parse and understand Silica code
+AI can generate Silica code (structured output)
+Tools can analyze and transform code
+Enables AI-assisted refactoring
+9.3 Rich Metadata
+Principle: Code carries rich metadata (types, timing, power, area)
+Example: Metadata in IR
+pub struct Module {
+    pub name: String,
+    pub ports: Vec<Port>,
+    pub body: Vec<Statement>,
+    pub metadata: Metadata,
+}
+
+pub struct Metadata {
+    pub source_location: SourceLocation,
+    pub type_info: TypeInfo,
+    pub timing: Option<TimingInfo>,
+    pub power: Option<PowerInfo>,
+    pub area: Option<AreaInfo>,
+    pub documentation: Option<String>,
+}
+Benefits:
+AI can reason about designs (not just syntax)
+AI can optimize based on constraints (timing, power, area)
+AI can generate documentation
+AI can suggest improvements
+9.4 MCP (Model Context Protocol) Integration
+Purpose: Standardized AI integration
+Implementation:
+// MCP server for Silica
+pub struct SilicaMCPServer {
+    compiler: SilicaCompiler,
+}
+
+impl MCPServer for SilicaMCPServer {
+    // AI can request code completion
+    async fn complete(&self, context: &str, position: Position) -> Result<Completion> {
+        let ast = self.compiler.parse(context)?;
+        let suggestions = self.compiler.suggest_completions(&ast, position)?;
+        Ok(Completion { suggestions })
+    }
+    
+    // AI can request code generation
+    async fn generate(&self, spec: &str) -> Result<GeneratedCode> {
+        let ast = self.compiler.generate_from_spec(spec)?;
+        let code = self.compiler.emit(&ast)?;
+        Ok(GeneratedCode { code, ast })
+    }
+    
+    // AI can request analysis
+    async fn analyze(&self, code: &str) -> Result<Analysis> {
+        let ast = self.compiler.parse(code)?;
+        let ir = self.compiler.typecheck(&ast)?;
+        let analysis = self.compiler.analyze(&ir)?;
+        Ok(Analysis {
+            errors: analysis.errors,
+            warnings: analysis.warnings,
+            suggestions: analysis.suggestions,
+        })
+    }
+}
+Configuration:
+# silica.toml
+[ai]
+enabled = true
+provider = "mcp"
+endpoint = "http://localhost:3000"
+
+[ai.features]
+code_completion = true
+code_generation = true
+analysis = true
+optimization = true
+9.5 AI-Assisted Features
+Code Completion
+// User types:
+let counter = Reg<

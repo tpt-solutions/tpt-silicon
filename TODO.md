@@ -1,0 +1,74 @@
+# TPT Silicon + TPT Silica — Master Build Checklist
+
+Tracking checklist for the project described in `spec.txt` (TPT Silicon, the EDA tool suite)
+and `verilog.txt` (TPT Silica, the new HDL). Those two files remain the source-of-truth design
+docs; this file is the task-tracking layer on top of them.
+
+**Build order:** Silica frontend first (it compiles to Verilog + native IR, so it can feed the
+Silicon tools immediately), then Silicon's tools layered on top. Single Cargo workspace.
+AI integration is deferred (see Backlog).
+
+---
+
+## Phase 0 — Workspace Scaffold
+- [x] Initialize git repo, `.gitignore`, Apache 2.0 `LICENSE`
+- [x] Create root `Cargo.toml` as a workspace manifest
+- [x] Scaffold empty member crates: `silica-parse`, `silica-typecheck`, `silica-ir`, `silica-verilog`, `tpt-parse`, `tpt-lint`, `tpt-fmt`, `tpt-doc`
+- [x] Set up `rustfmt.toml`, `clippy` lints, base CI (build + test on push)
+- [x] Add root `README.md` explaining the two-project relationship
+
+## Phase 1 — Silica Frontend
+*(Silica first, since Silicon consumes its output)*
+- [ ] `silica-parse`: lexer (`logos`) + hand-written recursive descent parser → AST
+- [ ] Source location tracking + error recovery (multiple errors per pass)
+- [ ] `silica-typecheck`: Hindley-Milner inference, generics, trait resolution, exhaustiveness checking for `match`
+- [ ] `silica-ir`: typed SSA IR, metadata (timing/power/area placeholders), bincode serialization
+- [ ] `silica-verilog`: IR → clean Verilog-2005/SystemVerilog codegen
+- [ ] CLI: `silica parse`, `silica check`, `silica build --backend verilog`
+- [ ] Package manifest support (`Silica.toml` parsing — dependencies can be stubbed/no-op initially)
+- [ ] Unit tests + example `.silica` programs (Counter, UartTx, generic Fifo) compiling to correct Verilog
+
+## Phase 2 — TPT Silicon Core Tools (Verilog side)
+- [ ] `tpt-parse`: Verilog-2005 + SystemVerilog subset parser (interfaces, classes, assertions), incremental reparsing
+- [ ] `tpt-lint`: rule engine + first ~50 core rules, JSON output for CI
+- [ ] `tpt-fmt`: Verilog formatter, configurable style, format-on-save hook
+- [ ] `tpt-doc`: basic doc generator (signal tables, module hierarchy → Markdown)
+- [ ] Beautiful CLI error output (`miette`) across all of the above
+
+## Phase 3 — Shared IR, Synthesis, Simulation
+- [ ] Design and implement **TPT IR** (shared structural/behavioral/primitive node types, per `spec.txt` §3.2) as the common format between `tpt-synth`, `tpt-sim`, `tpt-place`
+- [ ] `silica-tptir`: Silica IR → TPT IR backend (parallel to `silica-verilog`)
+- [ ] `tpt-synth`: tech-independent optimization (const folding, boolean simplification), technology mapping (SkyWater 130nm), sequential optimization/retiming
+- [ ] `tpt-sim`: event-driven engine, two-phase (comb/seq) evaluation, Cranelift JIT, four-state (0/1/X/Z) simulation, VCD/FST output
+- [ ] `tpt-wave`: waveform viewer (Tauri + WebGPU), real-time streaming from `tpt-sim`, protocol decoders (UART/SPI/I2C/JTAG)
+- [ ] `tpt-test`: testbench generation from module interfaces, coverage tracking
+- [ ] Benchmark suite vs. Yosys/Verilator on shared test designs
+
+## Phase 4 — Physical Design
+- [ ] `tpt-place`: global placement (analytical/force-directed), detailed placement/legalization
+- [ ] Global + detailed routing, clock tree synthesis, power grid generation
+- [ ] `tpt-drc`: rule checking (R-tree spatial indexing), LVS, antenna/density checks
+- [ ] SkyWater 130nm PDK integration, GDSII export
+
+## Phase 5 — Desktop App / Unified IDE
+- [ ] Tauri shell (Rust backend + React/TypeScript frontend)
+- [ ] Monaco editor integration wired to `tpt-lint`/`silica-ls`
+- [ ] Build dashboard (pipeline progress, logs, errors)
+- [ ] Integrated `tpt-wave` panel, layout editor with `tpt-drc` overlay
+- [ ] Project management UI, packaged installers (Windows/macOS/Linux)
+
+## Phase 6 — Silica Developer Tooling
+- [ ] `silica-ls`: LSP server (tower-lsp) — diagnostics, completion, go-to-def, hover, refactoring
+- [ ] `silica-fmt`: pretty-printer with configurable style
+- [ ] `silica-lint`: pluggable rule system, 200+ rule target, auto-fix
+- [ ] `tpt` package manager: real dependency resolution, `tpt add/update/build/test/doc` commands, git + registry dependency sources
+
+## Phase 7 — Plugin System & Specialization
+*(non-AI parts of `spec.txt` Phase 5)*
+- [ ] Plugin trait + loading (`SilicaPlugin`, custom lint rules / codegen backends / IR passes)
+- [ ] AI-accelerator-aware optimizer (systolic array passes) in `tpt-synth`/`tpt-place`
+- [ ] RISC-V-aware optimizer (instruction decode, icache placement)
+- [ ] Low-power optimizer (clock gating, power domains)
+
+## Backlog — Deferred (not scheduled)
+- [ ] AI integration: `AIProvider` trait, MCP client, OpenAI/Anthropic/Ollama clients, per-tool AI features, AI config plumbing (`[ai]` section of `tpt-silicon.toml`)

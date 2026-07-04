@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = [
+    "silica-parse",
+    "silica-typecheck",
+    "silica-ir",
+    "silica-verilog",
+    "tpt-parse",
+    "tpt-lint",
+    "tpt-fmt",
+    "tpt-doc",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/TODO/tpt-silicon"
+
+[workspace.lints.clippy]
+all = "warn"
