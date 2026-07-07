@@ -20,10 +20,7 @@ pub fn parse(source: &str) -> (Ast, Vec<Diagnostic>) {
     let mut parser = Parser {
         tokens,
         pos: 0,
-        diagnostics: lex_errors
-            .into_iter()
-            .map(|s| Diagnostic::new("invalid token", s))
-            .collect(),
+        diagnostics: lex_errors.into_iter().map(|s| Diagnostic::new("invalid token", s)).collect(),
         eof_span,
     };
     let ast = parser.parse_ast();
@@ -40,10 +37,7 @@ impl Parser {
     }
 
     fn peek_span(&self) -> Span {
-        self.tokens
-            .get(self.pos)
-            .map(|(_, s)| *s)
-            .unwrap_or(self.eof_span)
+        self.tokens.get(self.pos).map(|(_, s)| *s).unwrap_or(self.eof_span)
     }
 
     fn at_end(&self) -> bool {
@@ -51,8 +45,7 @@ impl Parser {
     }
 
     fn error(&mut self, message: impl Into<String>) {
-        self.diagnostics
-            .push(Diagnostic::new(message, self.peek_span()));
+        self.diagnostics.push(Diagnostic::new(message, self.peek_span()));
     }
 
     fn eat(&mut self, tok: &Token) -> bool {
@@ -69,9 +62,7 @@ impl Parser {
         if !self.eat(tok) {
             self.error(format!(
                 "expected {tok}, found {}",
-                self.peek()
-                    .map(|t| t.to_string())
-                    .unwrap_or_else(|| "end of input".to_string())
+                self.peek().map(|t| t.to_string()).unwrap_or_else(|| "end of input".to_string())
             ));
         }
         span
@@ -86,9 +77,7 @@ impl Parser {
             other => {
                 self.error(format!(
                     "expected identifier, found {}",
-                    other
-                        .map(|t| t.to_string())
-                        .unwrap_or_else(|| "end of input".to_string())
+                    other.map(|t| t.to_string()).unwrap_or_else(|| "end of input".to_string())
                 ));
                 String::from("<error>")
             }
@@ -162,22 +151,12 @@ impl Parser {
         } else {
             Vec::new()
         };
-        let where_clause = if self.eat(&Token::Where) {
-            self.parse_where_clause()
-        } else {
-            Vec::new()
-        };
+        let where_clause =
+            if self.eat(&Token::Where) { self.parse_where_clause() } else { Vec::new() };
         self.expect(&Token::LBrace);
         let body = self.parse_stmt_list_until_rbrace();
         let end = self.expect(&Token::RBrace);
-        ModuleDef {
-            name,
-            generics,
-            ports,
-            where_clause,
-            body,
-            span: start.to(end),
-        }
+        ModuleDef { name, generics, ports, where_clause, body, span: start.to(end) }
     }
 
     fn parse_optional_generics(&mut self) -> Vec<GenericParam> {
@@ -193,11 +172,7 @@ impl Parser {
             } else {
                 GenericBound::None
             };
-            params.push(GenericParam {
-                name,
-                bound,
-                span: span_start,
-            });
+            params.push(GenericParam { name, bound, span: span_start });
             if !self.eat(&Token::Comma) {
                 break;
             }
@@ -226,11 +201,7 @@ impl Parser {
             let name = self.expect_ident();
             self.expect(&Token::Colon);
             let ty = self.parse_type();
-            ports.push(Port {
-                name,
-                ty,
-                span: span_start,
-            });
+            ports.push(Port { name, ty, span: span_start });
             if !self.eat(&Token::Comma) {
                 break;
             }
@@ -288,22 +259,13 @@ impl Parser {
             } else {
                 VariantKind::Unit
             };
-            variants.push(EnumVariant {
-                name: vname,
-                kind,
-                span: vstart,
-            });
+            variants.push(EnumVariant { name: vname, kind, span: vstart });
             if !self.eat(&Token::Comma) {
                 break;
             }
         }
         let end = self.expect(&Token::RBrace);
-        EnumDef {
-            name,
-            generics,
-            variants,
-            span: start.to(end),
-        }
+        EnumDef { name, generics, variants, span: start.to(end) }
     }
 
     fn parse_struct(&mut self) -> StructDef {
@@ -323,12 +285,7 @@ impl Parser {
             }
         }
         let end = self.expect(&Token::RBrace);
-        StructDef {
-            name,
-            generics,
-            fields,
-            span: start.to(end),
-        }
+        StructDef { name, generics, fields, span: start.to(end) }
     }
 
     fn parse_trait(&mut self) -> TraitDef {
@@ -368,11 +325,7 @@ impl Parser {
             }
             self.pos += 1;
         }
-        ImplBlock {
-            trait_name,
-            type_name,
-            span: start,
-        }
+        ImplBlock { trait_name, type_name, span: start }
     }
 
     // ---- Types ----
@@ -406,9 +359,7 @@ impl Parser {
             other => {
                 self.error(format!(
                     "expected type, found {}",
-                    other
-                        .map(|t| t.to_string())
-                        .unwrap_or_else(|| "end of input".to_string())
+                    other.map(|t| t.to_string()).unwrap_or_else(|| "end of input".to_string())
                 ));
                 TypeExpr::Named("<error>".into(), Vec::new())
             }
@@ -509,20 +460,11 @@ impl Parser {
         let start = self.peek_span();
         self.expect(&Token::Let);
         let name = self.expect_ident();
-        let ty = if self.eat(&Token::Colon) {
-            Some(self.parse_type())
-        } else {
-            None
-        };
+        let ty = if self.eat(&Token::Colon) { Some(self.parse_type()) } else { None };
         self.expect(&Token::Eq);
         let value = self.parse_expr();
         let end = self.expect(&Token::Semi);
-        Stmt::Let {
-            name,
-            ty,
-            value,
-            span: start.to(end),
-        }
+        Stmt::Let { name, ty, value, span: start.to(end) }
     }
 
     fn parse_on_stmt(&mut self) -> Stmt {
@@ -535,12 +477,7 @@ impl Parser {
         self.expect(&Token::LBrace);
         let body = self.parse_stmt_list_until_rbrace();
         let end = self.expect(&Token::RBrace);
-        Stmt::On {
-            clock,
-            edge,
-            body,
-            span: start.to(end),
-        }
+        Stmt::On { clock, edge, body, span: start.to(end) }
     }
 
     fn parse_when_stmt(&mut self) -> Stmt {
@@ -568,11 +505,7 @@ impl Parser {
                 break;
             }
         }
-        Stmt::When {
-            arms,
-            otherwise,
-            span: start,
-        }
+        Stmt::When { arms, otherwise, span: start }
     }
 
     fn parse_match_stmt(&mut self) -> Stmt {
@@ -594,19 +527,11 @@ impl Parser {
                 let span = expr.span;
                 vec![Stmt::Expr { expr, span }]
             };
-            arms.push(MatchArm {
-                pattern,
-                body,
-                span: arm_start,
-            });
+            arms.push(MatchArm { pattern, body, span: arm_start });
             self.eat(&Token::Comma);
         }
         let end = self.expect(&Token::RBrace);
-        Stmt::Match {
-            scrutinee,
-            arms,
-            span: start.to(end),
-        }
+        Stmt::Match { scrutinee, arms, span: start.to(end) }
     }
 
     fn parse_expr_stmt(&mut self) -> Stmt {
@@ -615,9 +540,7 @@ impl Parser {
         if !matches!(self.peek(), Some(Token::RBrace)) && !self.eat(&Token::Semi) {
             self.error(format!(
                 "expected `;`, found {}",
-                self.peek()
-                    .map(|t| t.to_string())
-                    .unwrap_or_else(|| "end of input".to_string())
+                self.peek().map(|t| t.to_string()).unwrap_or_else(|| "end of input".to_string())
             ));
             self.recover_to_stmt_boundary();
         }
@@ -646,10 +569,7 @@ impl Parser {
                         }
                     }
                     self.expect(&Token::RParen);
-                    Pattern::Variant {
-                        path,
-                        fields: VariantPatternFields::Tuple(pats),
-                    }
+                    Pattern::Variant { path, fields: VariantPatternFields::Tuple(pats) }
                 } else if self.eat(&Token::LBrace) {
                     let mut fields = Vec::new();
                     while !matches!(self.peek(), Some(Token::RBrace) | None) {
@@ -665,23 +585,14 @@ impl Parser {
                         }
                     }
                     self.expect(&Token::RBrace);
-                    Pattern::Variant {
-                        path,
-                        fields: VariantPatternFields::Struct(fields),
-                    }
+                    Pattern::Variant { path, fields: VariantPatternFields::Struct(fields) }
                 } else if path.contains("::") {
-                    Pattern::Variant {
-                        path,
-                        fields: VariantPatternFields::Unit,
-                    }
+                    Pattern::Variant { path, fields: VariantPatternFields::Unit }
                 } else {
                     // A bare lowercase-ish identifier with no path/args is a binding;
                     // an uppercase one with no args is a unit variant.
                     if path.chars().next().is_some_and(|c| c.is_uppercase()) {
-                        Pattern::Variant {
-                            path,
-                            fields: VariantPatternFields::Unit,
-                        }
+                        Pattern::Variant { path, fields: VariantPatternFields::Unit }
                     } else {
                         Pattern::Ident(path)
                     }
@@ -702,9 +613,7 @@ impl Parser {
             other => {
                 self.error(format!(
                     "expected pattern, found {}",
-                    other
-                        .map(|t| t.to_string())
-                        .unwrap_or_else(|| "end of input".to_string())
+                    other.map(|t| t.to_string()).unwrap_or_else(|| "end of input".to_string())
                 ));
                 Pattern::Wildcard
             }
@@ -733,11 +642,7 @@ impl Parser {
             let rhs = self.parse_binary_expr(r_bp);
             let span = lhs.span.to(rhs.span);
             lhs = Expr {
-                kind: ExprKind::Binary {
-                    op,
-                    lhs: Box::new(lhs),
-                    rhs: Box::new(rhs),
-                },
+                kind: ExprKind::Binary { op, lhs: Box::new(lhs), rhs: Box::new(rhs) },
                 span,
             };
         }
@@ -774,25 +679,13 @@ impl Parser {
                 self.pos += 1;
                 let expr = self.parse_unary_expr();
                 let span = start.to(expr.span);
-                Expr {
-                    kind: ExprKind::Unary {
-                        op: UnOp::Not,
-                        expr: Box::new(expr),
-                    },
-                    span,
-                }
+                Expr { kind: ExprKind::Unary { op: UnOp::Not, expr: Box::new(expr) }, span }
             }
             Some(Token::Minus) => {
                 self.pos += 1;
                 let expr = self.parse_unary_expr();
                 let span = start.to(expr.span);
-                Expr {
-                    kind: ExprKind::Unary {
-                        op: UnOp::Neg,
-                        expr: Box::new(expr),
-                    },
-                    span,
-                }
+                Expr { kind: ExprKind::Unary { op: UnOp::Neg, expr: Box::new(expr) }, span }
             }
             _ => self.parse_cast_expr(),
         }
@@ -803,13 +696,7 @@ impl Parser {
         while self.eat(&Token::As) {
             let ty = self.parse_type();
             let span = expr.span;
-            expr = Expr {
-                kind: ExprKind::Cast {
-                    expr: Box::new(expr),
-                    ty,
-                },
-                span,
-            };
+            expr = Expr { kind: ExprKind::Cast { expr: Box::new(expr), ty }, span };
         }
         expr
     }
@@ -836,10 +723,7 @@ impl Parser {
                     } else {
                         let span = expr.span.to(self.peek_span());
                         expr = Expr {
-                            kind: ExprKind::Field {
-                                receiver: Box::new(expr),
-                                field: name,
-                            },
+                            kind: ExprKind::Field { receiver: Box::new(expr), field: name },
                             span,
                         };
                     }
@@ -849,13 +733,7 @@ impl Parser {
                     let args = self.parse_call_args();
                     let end = self.expect(&Token::RParen);
                     let span = expr.span.to(end);
-                    expr = Expr {
-                        kind: ExprKind::Call {
-                            callee: Box::new(expr),
-                            args,
-                        },
-                        span,
-                    };
+                    expr = Expr { kind: ExprKind::Call { callee: Box::new(expr), args }, span };
                 }
                 Some(Token::LBracket) => {
                     self.pos += 1;
@@ -863,10 +741,7 @@ impl Parser {
                     let end = self.expect(&Token::RBracket);
                     let span = expr.span.to(end);
                     expr = Expr {
-                        kind: ExprKind::Index {
-                            base: Box::new(expr),
-                            index: Box::new(index),
-                        },
+                        kind: ExprKind::Index { base: Box::new(expr), index: Box::new(index) },
                         span,
                     };
                 }
@@ -912,40 +787,28 @@ impl Parser {
         match self.peek().cloned() {
             Some(Token::Int(v)) => {
                 self.pos += 1;
-                Expr {
-                    kind: ExprKind::IntLit(v),
-                    span: start,
-                }
+                Expr { kind: ExprKind::IntLit(v), span: start }
             }
             Some(Token::HexInt(s)) => {
                 self.pos += 1;
-                let v = i128::from_str_radix(s.trim_start_matches("0x").trim_start_matches("0X").replace('_', "").as_str(), 16)
-                    .unwrap_or(0);
-                Expr {
-                    kind: ExprKind::IntLit(v),
-                    span: start,
-                }
+                let v = i128::from_str_radix(
+                    s.trim_start_matches("0x").trim_start_matches("0X").replace('_', "").as_str(),
+                    16,
+                )
+                .unwrap_or(0);
+                Expr { kind: ExprKind::IntLit(v), span: start }
             }
             Some(Token::Float(v)) => {
                 self.pos += 1;
-                Expr {
-                    kind: ExprKind::FloatLit(v),
-                    span: start,
-                }
+                Expr { kind: ExprKind::FloatLit(v), span: start }
             }
             Some(Token::True) => {
                 self.pos += 1;
-                Expr {
-                    kind: ExprKind::BoolLit(true),
-                    span: start,
-                }
+                Expr { kind: ExprKind::BoolLit(true), span: start }
             }
             Some(Token::False) => {
                 self.pos += 1;
-                Expr {
-                    kind: ExprKind::BoolLit(false),
-                    span: start,
-                }
+                Expr { kind: ExprKind::BoolLit(false), span: start }
             }
             Some(Token::LParen) => {
                 self.pos += 1;
@@ -962,14 +825,9 @@ impl Parser {
             other => {
                 self.error(format!(
                     "expected expression, found {}",
-                    other
-                        .map(|t| t.to_string())
-                        .unwrap_or_else(|| "end of input".to_string())
+                    other.map(|t| t.to_string()).unwrap_or_else(|| "end of input".to_string())
                 ));
-                Expr {
-                    kind: ExprKind::Ident("<error>".into()),
-                    span: start,
-                }
+                Expr { kind: ExprKind::Ident("<error>".into()), span: start }
             }
         }
     }
@@ -979,20 +837,14 @@ impl Parser {
         self.expect(&Token::LBracket);
         if matches!(self.peek(), Some(Token::RBracket)) {
             let end = self.expect(&Token::RBracket);
-            return Expr {
-                kind: ExprKind::Array(Vec::new()),
-                span: start.to(end),
-            };
+            return Expr { kind: ExprKind::Array(Vec::new()), span: start.to(end) };
         }
         let first = self.parse_expr();
         if self.eat(&Token::Semi) {
             let count = self.parse_expr();
             let end = self.expect(&Token::RBracket);
             return Expr {
-                kind: ExprKind::ArrayRepeat {
-                    value: Box::new(first),
-                    count: Box::new(count),
-                },
+                kind: ExprKind::ArrayRepeat { value: Box::new(first), count: Box::new(count) },
                 span: start.to(end),
             };
         }
@@ -1004,10 +856,7 @@ impl Parser {
             items.push(self.parse_expr());
         }
         let end = self.expect(&Token::RBracket);
-        Expr {
-            kind: ExprKind::Array(items),
-            span: start.to(end),
-        }
+        Expr { kind: ExprKind::Array(items), span: start.to(end) }
     }
 
     fn parse_when_expr(&mut self) -> Expr {
@@ -1035,10 +884,7 @@ impl Parser {
                 let otherwise = self.parse_expr();
                 let end = self.expect(&Token::RBrace);
                 return Expr {
-                    kind: ExprKind::WhenExpr {
-                        arms,
-                        otherwise: Box::new(otherwise),
-                    },
+                    kind: ExprKind::WhenExpr { arms, otherwise: Box::new(otherwise) },
                     span: start.to(end),
                 };
             }
@@ -1046,10 +892,7 @@ impl Parser {
         Expr {
             kind: ExprKind::WhenExpr {
                 arms,
-                otherwise: Box::new(Expr {
-                    kind: ExprKind::Ident("<error>".into()),
-                    span: start,
-                }),
+                otherwise: Box::new(Expr { kind: ExprKind::Ident("<error>".into()), span: start }),
             },
             span: start,
         }
@@ -1062,10 +905,7 @@ impl Parser {
             while self.eat(&Token::ColonColon) {
                 segments.push(self.expect_ident());
             }
-            return Expr {
-                kind: ExprKind::Path(segments),
-                span: start,
-            };
+            return Expr { kind: ExprKind::Path(segments), span: start };
         }
         // Generic instantiation used as a callee: `Reg<u8>(0)`, `Fifo<u8, 16>(...)`
         if self.peek() == Some(&Token::Lt) && self.looks_like_generic_args() {
@@ -1080,10 +920,7 @@ impl Parser {
             let end = self.expect(&Token::Gt);
             return Expr {
                 kind: ExprKind::Generic {
-                    base: Box::new(Expr {
-                        kind: ExprKind::Ident(name),
-                        span: start,
-                    }),
+                    base: Box::new(Expr { kind: ExprKind::Ident(name), span: start }),
                     args,
                 },
                 span: start.to(end),
@@ -1105,15 +942,9 @@ impl Parser {
                 }
             }
             let end = self.expect(&Token::RBrace);
-            return Expr {
-                kind: ExprKind::StructLit { path: name, fields },
-                span: start.to(end),
-            };
+            return Expr { kind: ExprKind::StructLit { path: name, fields }, span: start.to(end) };
         }
-        Expr {
-            kind: ExprKind::Ident(name),
-            span: start,
-        }
+        Expr { kind: ExprKind::Ident(name), span: start }
     }
 
     /// Heuristic to distinguish `Reg<u8>(0)` (generic args) from `a < b` (comparison):

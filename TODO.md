@@ -34,11 +34,23 @@ AI integration is deferred (see Backlog).
       const-generic array-of-registers storage needs Verilog memory-array support not yet in the IR
 
 ## Phase 2 — TPT Silicon Core Tools (Verilog side)
-- [ ] `tpt-parse`: Verilog-2005 + SystemVerilog subset parser (interfaces, classes, assertions), incremental reparsing
-- [ ] `tpt-lint`: rule engine + first ~50 core rules, JSON output for CI
-- [ ] `tpt-fmt`: Verilog formatter, configurable style, format-on-save hook
-- [ ] `tpt-doc`: basic doc generator (signal tables, module hierarchy → Markdown)
-- [ ] Beautiful CLI error output (`miette`) across all of the above
+- [x] `tpt-parse`: Verilog-2005 + SystemVerilog subset parser (interfaces, classes, assertions), incremental reparsing —
+      hand-written recursive-descent parser over a `logos` lexer, covering modules/ports (ANSI + non-ANSI),
+      parameters, nets, continuous assigns, `always`/`always_comb`/`always_ff`/`always_latch`, generate
+      blocks, functions/tasks, instances, interfaces + modports, classes (fields/methods/`extends`), and
+      immediate/concurrent assertions; `IncrementalParser` caches per-file ASTs keyed by a content hash so
+      unchanged files skip re-lexing/re-parsing
+- [x] `tpt-lint`: rule engine + 50 core rules (naming, latch/blocking-assignment correctness, driver conflicts,
+      sensitivity-list hygiene, text-based style checks), JSON output for CI via `--json`
+- [x] `tpt-fmt`: Verilog formatter (canonical AST re-print), configurable indent width/tabs/`always_comb`+
+      `always_ff` modernization via a `tpt-fmt.toml`-style config; `--check`/`--write` CLI, and
+      `tpt-fmt install-git-hook` for a format-on-commit hook (format-on-save proper needs editor
+      integration, deferred to Phase 5's Monaco wiring)
+- [x] `tpt-doc`: doc generator — Markdown module-hierarchy tree plus per-module parameter/port/instance/
+      internal-signal tables
+- [x] Beautiful CLI error output (`miette`) across all of the above — `tpt-parse`'s `diagnostics::render_all`
+      renders `miette` graphical reports with source snippets; `tpt-lint`/`tpt-fmt`/`tpt-doc` reuse it for
+      parse-error reporting before running their own tool-specific output
 
 ## Phase 3 — Shared IR, Synthesis, Simulation
 - [ ] Design and implement **TPT IR** (shared structural/behavioral/primitive node types, per `spec.txt` §3.2) as the common format between `tpt-synth`, `tpt-sim`, `tpt-place`

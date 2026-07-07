@@ -15,11 +15,7 @@ pub fn lower(program: &CheckedProgram) -> IrProgram {
         .map(|e| (e.name.clone(), build_enum_layout(e)))
         .collect::<HashMap<_, _>>();
 
-    let modules = program
-        .modules
-        .iter()
-        .map(|m| lower_module(m, &enums))
-        .collect();
+    let modules = program.modules.iter().map(|m| lower_module(m, &enums)).collect();
 
     IrProgram { modules, enums }
 }
@@ -128,10 +124,7 @@ struct LowerCtx<'a> {
 
 fn lower_module(module: &CheckedModule, enums: &HashMap<String, EnumLayout>) -> IrModule {
     let def = &module.def;
-    let ctx = LowerCtx {
-        vars: &module.vars,
-        enums,
-    };
+    let ctx = LowerCtx { vars: &module.vars, enums };
 
     let ports = def
         .ports
@@ -251,12 +244,7 @@ fn lower_instance_args(value: &p::Expr, ctx: &LowerCtx) -> Vec<(String, IrExpr)>
 }
 
 fn as_write(expr: &p::Expr) -> Option<(&str, &p::Expr)> {
-    let p::ExprKind::MethodCall {
-        receiver,
-        method,
-        args,
-    } = &expr.kind
-    else {
+    let p::ExprKind::MethodCall { receiver, method, args } = &expr.kind else {
         return None;
     };
     if method != "write" {
@@ -317,15 +305,10 @@ fn lower_match(scrutinee: &p::Expr, arms: &[p::MatchArm], ctx: &LowerCtx) -> Opt
         }
     };
 
-    let case_arms = arms
-        .iter()
-        .map(|arm| lower_case_arm(arm, &layout, &scrutinee_expr, ctx))
-        .collect();
+    let case_arms =
+        arms.iter().map(|arm| lower_case_arm(arm, &layout, &scrutinee_expr, ctx)).collect();
 
-    Some(IrStmt::Case {
-        scrutinee: disc_expr,
-        arms: case_arms,
-    })
+    Some(IrStmt::Case { scrutinee: disc_expr, arms: case_arms })
 }
 
 /// Best-effort "what type does this expression naturally have" lookup, used
@@ -370,17 +353,13 @@ fn lower_case_arm(
     ctx: &LowerCtx,
 ) -> CaseArm {
     match &arm.pattern {
-        p::Pattern::Wildcard | p::Pattern::Ident(_) => CaseArm {
-            discriminant: None,
-            body: lower_stmts(&arm.body, ctx),
-        },
+        p::Pattern::Wildcard | p::Pattern::Ident(_) => {
+            CaseArm { discriminant: None, body: lower_stmts(&arm.body, ctx) }
+        }
         p::Pattern::Variant { path, fields } => {
             let variant_name = path.rsplit("::").next().unwrap_or(path.as_str());
             let Some(variant) = layout.variants.iter().find(|v| v.name == variant_name) else {
-                return CaseArm {
-                    discriminant: None,
-                    body: lower_stmts(&arm.body, ctx),
-                };
+                return CaseArm { discriminant: None, body: lower_stmts(&arm.body, ctx) };
             };
             let mut body = lower_stmts(&arm.body, ctx);
             let bindings: Vec<(String, u32, u32)> = match fields {
@@ -413,47 +392,30 @@ fn lower_case_arm(
                     .collect(),
             };
             for (bind_name, hi, lo) in bindings {
-                let replacement = IrExpr::Slice {
-                    base: Box::new(scrutinee_expr.clone()),
-                    hi,
-                    lo,
-                };
+                let replacement = IrExpr::Slice { base: Box::new(scrutinee_expr.clone()), hi, lo };
                 body = substitute_stmts(body, &bind_name, &replacement);
             }
-            CaseArm {
-                discriminant: Some(variant.discriminant),
-                body,
-            }
+            CaseArm { discriminant: Some(variant.discriminant), body }
         }
-        p::Pattern::IntLit(v) => CaseArm {
-            discriminant: Some(*v as u64),
-            body: lower_stmts(&arm.body, ctx),
-        },
-        p::Pattern::BoolLit(v) => CaseArm {
-            discriminant: Some(*v as u64),
-            body: lower_stmts(&arm.body, ctx),
-        },
+        p::Pattern::IntLit(v) => {
+            CaseArm { discriminant: Some(*v as u64), body: lower_stmts(&arm.body, ctx) }
+        }
+        p::Pattern::BoolLit(v) => {
+            CaseArm { discriminant: Some(*v as u64), body: lower_stmts(&arm.body, ctx) }
+        }
     }
 }
 
 fn substitute_stmts(stmts: Vec<IrStmt>, name: &str, replacement: &IrExpr) -> Vec<IrStmt> {
-    stmts
-        .into_iter()
-        .map(|s| substitute_stmt(s, name, replacement))
-        .collect()
+    stmts.into_iter().map(|s| substitute_stmt(s, name, replacement)).collect()
 }
 
 fn substitute_stmt(stmt: IrStmt, name: &str, replacement: &IrExpr) -> IrStmt {
     match stmt {
-        IrStmt::Assign(IrAssign { target, value }) => IrStmt::Assign(IrAssign {
-            target,
-            value: substitute_expr(value, name, replacement),
-        }),
-        IrStmt::If {
-            cond,
-            then_branch,
-            else_branch,
-        } => IrStmt::If {
+        IrStmt::Assign(IrAssign { target, value }) => {
+            IrStmt::Assign(IrAssign { target, value: substitute_expr(value, name, replacement) })
+        }
+        IrStmt::If { cond, then_branch, else_branch } => IrStmt::If {
             cond: substitute_expr(cond, name, replacement),
             then_branch: substitute_stmts(then_branch, name, replacement),
             else_branch: else_branch.map(|b| substitute_stmts(b, name, replacement)),
@@ -479,37 +441,27 @@ fn substitute_expr(expr: IrExpr, name: &str, replacement: &IrExpr) -> IrExpr {
             lhs: Box::new(substitute_expr(*lhs, name, replacement)),
             rhs: Box::new(substitute_expr(*rhs, name, replacement)),
         },
-        IrExpr::Unary { op, expr } => IrExpr::Unary {
-            op,
-            expr: Box::new(substitute_expr(*expr, name, replacement)),
-        },
-        IrExpr::Cast { expr, ty } => IrExpr::Cast {
-            expr: Box::new(substitute_expr(*expr, name, replacement)),
-            ty,
-        },
+        IrExpr::Unary { op, expr } => {
+            IrExpr::Unary { op, expr: Box::new(substitute_expr(*expr, name, replacement)) }
+        }
+        IrExpr::Cast { expr, ty } => {
+            IrExpr::Cast { expr: Box::new(substitute_expr(*expr, name, replacement)), ty }
+        }
         IrExpr::Index { base, index } => IrExpr::Index {
             base: Box::new(substitute_expr(*base, name, replacement)),
             index: Box::new(substitute_expr(*index, name, replacement)),
         },
-        IrExpr::Slice { base, hi, lo } => IrExpr::Slice {
-            base: Box::new(substitute_expr(*base, name, replacement)),
-            hi,
-            lo,
-        },
+        IrExpr::Slice { base, hi, lo } => {
+            IrExpr::Slice { base: Box::new(substitute_expr(*base, name, replacement)), hi, lo }
+        }
         IrExpr::Concat(items) => IrExpr::Concat(
-            items
-                .into_iter()
-                .map(|e| substitute_expr(e, name, replacement))
-                .collect(),
+            items.into_iter().map(|e| substitute_expr(e, name, replacement)).collect(),
         ),
         IrExpr::When { arms, otherwise } => IrExpr::When {
             arms: arms
                 .into_iter()
                 .map(|(c, v)| {
-                    (
-                        substitute_expr(c, name, replacement),
-                        substitute_expr(v, name, replacement),
-                    )
+                    (substitute_expr(c, name, replacement), substitute_expr(v, name, replacement))
                 })
                 .collect(),
             otherwise: Box::new(substitute_expr(*otherwise, name, replacement)),
@@ -520,13 +472,10 @@ fn substitute_expr(expr: IrExpr, name: &str, replacement: &IrExpr) -> IrExpr {
 
 fn lower_expr(expr: &p::Expr, expected: Option<&IrType>, ctx: &LowerCtx) -> IrExpr {
     match &expr.kind {
-        p::ExprKind::IntLit(v) => {
-            IrExpr::IntLit(*v, expected.cloned().unwrap_or(IrType::UInt(32)))
+        p::ExprKind::IntLit(v) => IrExpr::IntLit(*v, expected.cloned().unwrap_or(IrType::UInt(32))),
+        p::ExprKind::FloatLit(v) => {
+            IrExpr::IntLit((*v * 256.0) as i128, expected.cloned().unwrap_or(IrType::Fixed(16, 8)))
         }
-        p::ExprKind::FloatLit(v) => IrExpr::IntLit(
-            (*v * 256.0) as i128,
-            expected.cloned().unwrap_or(IrType::Fixed(16, 8)),
-        ),
         p::ExprKind::BoolLit(v) => IrExpr::BoolLit(*v),
         p::ExprKind::Ident(name) => IrExpr::Ident(name.clone()),
         // `.read()` (and any other method, in this subset) just unwraps to
@@ -547,11 +496,7 @@ fn lower_expr(expr: &p::Expr, expected: Option<&IrType>, ctx: &LowerCtx) -> IrEx
             };
             let lhs_ir = lower_expr(lhs, operand_expected.as_ref(), ctx);
             let rhs_ir = lower_expr(rhs, operand_expected.as_ref(), ctx);
-            IrExpr::Binary {
-                op: lower_binop(*op),
-                lhs: Box::new(lhs_ir),
-                rhs: Box::new(rhs_ir),
-            }
+            IrExpr::Binary { op: lower_binop(*op), lhs: Box::new(lhs_ir), rhs: Box::new(rhs_ir) }
         }
         p::ExprKind::Unary { op, expr } => IrExpr::Unary {
             op: match op {
@@ -560,10 +505,9 @@ fn lower_expr(expr: &p::Expr, expected: Option<&IrType>, ctx: &LowerCtx) -> IrEx
             },
             expr: Box::new(lower_expr(expr, expected, ctx)),
         },
-        p::ExprKind::Cast { expr, ty } => IrExpr::Cast {
-            expr: Box::new(lower_expr(expr, None, ctx)),
-            ty: lower_type(ty),
-        },
+        p::ExprKind::Cast { expr, ty } => {
+            IrExpr::Cast { expr: Box::new(lower_expr(expr, None, ctx)), ty: lower_type(ty) }
+        }
         p::ExprKind::Index { base, index } => IrExpr::Index {
             base: Box::new(lower_expr(base, None, ctx)),
             index: Box::new(lower_expr(index, None, ctx)),
@@ -572,10 +516,7 @@ fn lower_expr(expr: &p::Expr, expected: Option<&IrType>, ctx: &LowerCtx) -> IrEx
             arms: arms
                 .iter()
                 .map(|(c, v)| {
-                    (
-                        lower_expr(c, Some(&IrType::Bit), ctx),
-                        lower_expr(v, expected, ctx),
-                    )
+                    (lower_expr(c, Some(&IrType::Bit), ctx), lower_expr(v, expected, ctx))
                 })
                 .collect(),
             otherwise: Box::new(lower_expr(otherwise, expected, ctx)),
@@ -586,9 +527,9 @@ fn lower_expr(expr: &p::Expr, expected: Option<&IrType>, ctx: &LowerCtx) -> IrEx
             &fields.iter().map(|(n, e)| (n.clone(), e)).collect::<Vec<_>>(),
             ctx,
         ),
-        p::ExprKind::Array(items) => IrExpr::Concat(
-            items.iter().map(|e| lower_expr(e, None, ctx)).collect(),
-        ),
+        p::ExprKind::Array(items) => {
+            IrExpr::Concat(items.iter().map(|e| lower_expr(e, None, ctx)).collect())
+        }
         p::ExprKind::ArrayRepeat { value, count } => {
             let n = const_eval(count).max(0) as usize;
             let v = lower_expr(value, None, ctx);
@@ -600,18 +541,12 @@ fn lower_expr(expr: &p::Expr, expected: Option<&IrType>, ctx: &LowerCtx) -> IrEx
 
 fn lower_enum_literal(path: &[String], fields: &[(String, &p::Expr)], ctx: &LowerCtx) -> IrExpr {
     let variant_name = path.last().cloned().unwrap_or_default();
-    let Some(layout) = ctx
-        .enums
-        .values()
-        .find(|l| l.variants.iter().any(|v| v.name == variant_name))
+    let Some(layout) =
+        ctx.enums.values().find(|l| l.variants.iter().any(|v| v.name == variant_name))
     else {
         return IrExpr::IntLit(0, IrType::Bit);
     };
-    let variant = layout
-        .variants
-        .iter()
-        .find(|v| v.name == variant_name)
-        .unwrap();
+    let variant = layout.variants.iter().find(|v| v.name == variant_name).unwrap();
     let disc = IrExpr::IntLit(
         variant.discriminant as i128,
         IrType::UInt(layout.discriminant_width.max(1)),

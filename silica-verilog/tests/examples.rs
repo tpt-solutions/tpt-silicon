@@ -8,17 +8,9 @@ fn compile_file(path: &Path) -> String {
         panic!("failed to read {}: {e}", path.display());
     });
     let (ast, parse_diags) = silica_parse::parse(&source);
-    assert!(
-        parse_diags.is_empty(),
-        "{}: parse errors: {parse_diags:?}",
-        path.display()
-    );
+    assert!(parse_diags.is_empty(), "{}: parse errors: {parse_diags:?}", path.display());
     let (checked, check_diags) = silica_typecheck::check(&ast);
-    assert!(
-        check_diags.is_empty(),
-        "{}: type errors: {check_diags:?}",
-        path.display()
-    );
+    assert!(check_diags.is_empty(), "{}: type errors: {check_diags:?}", path.display());
     let ir = silica_ir::lower(&checked);
     silica_verilog::emit_program(&ir)
 }

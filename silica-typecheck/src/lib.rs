@@ -74,10 +74,7 @@ pub fn check(ast: &Ast) -> (CheckedProgram, Vec<Diagnostic>) {
         };
         checker.check_module(def);
         diagnostics.append(&mut checker.diagnostics);
-        program.modules.push(CheckedModule {
-            def: def.clone(),
-            vars: checker.vars,
-        });
+        program.modules.push(CheckedModule { def: def.clone(), vars: checker.vars });
     }
 
     (program, diagnostics)
@@ -115,10 +112,7 @@ impl<'a> ModuleChecker<'a> {
             let direction = port.ty.direction().unwrap_or(PortDirection::In);
             self.vars.insert(
                 port.name.clone(),
-                VarInfo {
-                    kind: VarKind::Port(direction),
-                    ty: port.ty.inner().clone(),
-                },
+                VarInfo { kind: VarKind::Port(direction), ty: port.ty.inner().clone() },
             );
         }
         for stmt in &def.body {
@@ -131,25 +125,19 @@ impl<'a> ModuleChecker<'a> {
     /// (module-body) scope.
     fn check_stmt(&mut self, stmt: &Stmt, on_span: Option<Span>) {
         match stmt {
-            Stmt::Let {
-                name, ty, value, ..
-            } => {
+            Stmt::Let { name, ty, value, .. } => {
                 let inferred = self.check_let(name, ty.as_ref(), value);
                 if let Some(info) = inferred {
                     self.vars.insert(name.clone(), info);
                 }
             }
-            Stmt::On {
-                clock, edge: _, body, span,
-            } => {
+            Stmt::On { clock, edge: _, body, span } => {
                 self.check_clock_expr(clock);
                 for s in body {
                     self.check_stmt(s, Some(*span));
                 }
             }
-            Stmt::When {
-                arms, otherwise, ..
-            } => {
+            Stmt::When { arms, otherwise, .. } => {
                 for (cond, body) in arms {
                     self.check_bool_expr(cond);
                     for s in body {
@@ -162,11 +150,7 @@ impl<'a> ModuleChecker<'a> {
                     }
                 }
             }
-            Stmt::Match {
-                scrutinee,
-                arms,
-                span,
-            } => {
+            Stmt::Match { scrutinee, arms, span } => {
                 let scrutinee_ty = self.infer_expr(scrutinee, None);
                 self.check_match_exhaustiveness(&scrutinee_ty, arms, *span);
                 for arm in arms {
@@ -193,10 +177,7 @@ impl<'a> ModuleChecker<'a> {
             if let Pattern::Ident(name) = pattern {
                 self.vars.insert(
                     name.clone(),
-                    VarInfo {
-                        kind: VarKind::Wire,
-                        ty: scrutinee_ty.clone(),
-                    },
+                    VarInfo { kind: VarKind::Wire, ty: scrutinee_ty.clone() },
                 );
                 return vec![name.clone()];
             }
@@ -217,13 +198,8 @@ impl<'a> ModuleChecker<'a> {
             (VariantKind::Tuple(types), VariantPatternFields::Tuple(pats)) => {
                 for (ty, pat) in types.iter().zip(pats.iter()) {
                     if let Pattern::Ident(name) = pat {
-                        self.vars.insert(
-                            name.clone(),
-                            VarInfo {
-                                kind: VarKind::Wire,
-                                ty: ty.clone(),
-                            },
-                        );
+                        self.vars
+                            .insert(name.clone(), VarInfo { kind: VarKind::Wire, ty: ty.clone() });
                         bound.push(name.clone());
                     }
                 }
@@ -237,13 +213,7 @@ impl<'a> ModuleChecker<'a> {
                         Pattern::Ident(n) => n.clone(),
                         _ => fname.clone(),
                     };
-                    self.vars.insert(
-                        name.clone(),
-                        VarInfo {
-                            kind: VarKind::Wire,
-                            ty: ty.clone(),
-                        },
-                    );
+                    self.vars.insert(name.clone(), VarInfo { kind: VarKind::Wire, ty: ty.clone() });
                     bound.push(name);
                 }
             }
@@ -255,10 +225,7 @@ impl<'a> ModuleChecker<'a> {
     fn check_clock_expr(&mut self, clock: &Expr) {
         if let ExprKind::Ident(name) = &clock.kind {
             match self.vars.get(name) {
-                Some(VarInfo {
-                    kind: VarKind::Port(PortDirection::Clock),
-                    ..
-                }) => {}
+                Some(VarInfo { kind: VarKind::Port(PortDirection::Clock), .. }) => {}
                 Some(_) => self.error(
                     format!("`{name}` is not a `Clock` port; `on` requires a clock"),
                     clock.span,
@@ -283,12 +250,7 @@ impl<'a> ModuleChecker<'a> {
     /// Registers/wires/output-ports are written via `.write(expr)`. Detects
     /// that shape and validates it; anything else is just an expression.
     fn check_write_or_expr(&mut self, expr: &Expr, on_span: Option<Span>) {
-        if let ExprKind::MethodCall {
-            receiver,
-            method,
-            args,
-        } = &expr.kind
-        {
+        if let ExprKind::MethodCall { receiver, method, args } = &expr.kind {
             if method == "write" {
                 let ExprKind::Ident(name) = &receiver.kind else {
                     self.error("write target must be a signal name", receiver.span);
@@ -307,7 +269,8 @@ impl<'a> ModuleChecker<'a> {
                             expr.span,
                         );
                     }
-                    VarKind::Port(PortDirection::In) | VarKind::Port(PortDirection::Clock)
+                    VarKind::Port(PortDirection::In)
+                    | VarKind::Port(PortDirection::Clock)
                     | VarKind::Port(PortDirection::Reset) => {
                         self.error(format!("`{name}` is not writable"), expr.span);
                     }
@@ -362,11 +325,7 @@ impl<'a> ModuleChecker<'a> {
                             };
                             self.infer_expr(arg_expr, Some(&elem_ty));
                         }
-                        let kind = if base_name == "Reg" {
-                            VarKind::Reg
-                        } else {
-                            VarKind::Wire
-                        };
+                        let kind = if base_name == "Reg" { VarKind::Reg } else { VarKind::Wire };
                         return Some(VarInfo { kind, ty: elem_ty });
                     }
                     if let Some(module_def) = self.module_defs.get(base_name).cloned() {
@@ -401,15 +360,9 @@ impl<'a> ModuleChecker<'a> {
                     value.span,
                 );
             }
-            return Some(VarInfo {
-                kind: VarKind::Wire,
-                ty: expected.clone(),
-            });
+            return Some(VarInfo { kind: VarKind::Wire, ty: expected.clone() });
         }
-        Some(VarInfo {
-            kind: VarKind::Wire,
-            ty: inferred,
-        })
+        Some(VarInfo { kind: VarKind::Wire, ty: inferred })
     }
 
     fn check_module_instantiation(&mut self, module_def: &ModuleDef, args: &[CallArg], span: Span) {
@@ -440,23 +393,29 @@ impl<'a> ModuleChecker<'a> {
         }
     }
 
-    fn check_match_exhaustiveness(&mut self, scrutinee_ty: &TypeExpr, arms: &[MatchArm], span: Span) {
+    fn check_match_exhaustiveness(
+        &mut self,
+        scrutinee_ty: &TypeExpr,
+        arms: &[MatchArm],
+        span: Span,
+    ) {
         let TypeExpr::Named(enum_name, _) = scrutinee_ty else {
             return;
         };
         let Some(enum_def) = self.program.enums.get(enum_name).cloned() else {
             return;
         };
-        let has_wildcard = arms
-            .iter()
-            .any(|a| matches!(a.pattern, Pattern::Wildcard | Pattern::Ident(_)));
+        let has_wildcard =
+            arms.iter().any(|a| matches!(a.pattern, Pattern::Wildcard | Pattern::Ident(_)));
         if has_wildcard {
             return;
         }
         let covered: Vec<&str> = arms
             .iter()
             .filter_map(|a| match &a.pattern {
-                Pattern::Variant { path, .. } => Some(path.rsplit("::").next().unwrap_or(path.as_str())),
+                Pattern::Variant { path, .. } => {
+                    Some(path.rsplit("::").next().unwrap_or(path.as_str()))
+                }
                 _ => None,
             })
             .collect();
@@ -467,15 +426,8 @@ impl<'a> ModuleChecker<'a> {
             .filter(|name| !covered.contains(name))
             .collect();
         if !missing.is_empty() {
-            let list = missing
-                .iter()
-                .map(|m| format!("`{m}`"))
-                .collect::<Vec<_>>()
-                .join(", ");
-            self.error(
-                format!("non-exhaustive patterns: {list} not covered"),
-                span,
-            );
+            let list = missing.iter().map(|m| format!("`{m}`")).collect::<Vec<_>>().join(", ");
+            self.error(format!("non-exhaustive patterns: {list} not covered"), span);
         }
     }
 
@@ -483,9 +435,7 @@ impl<'a> ModuleChecker<'a> {
     /// integer literals (bidirectional propagation).
     fn infer_expr(&mut self, expr: &Expr, expected: Option<&TypeExpr>) -> TypeExpr {
         match &expr.kind {
-            ExprKind::IntLit(_) => expected
-                .cloned()
-                .unwrap_or(TypeExpr::UInt(32)),
+            ExprKind::IntLit(_) => expected.cloned().unwrap_or(TypeExpr::UInt(32)),
             ExprKind::FloatLit(_) => expected.cloned().unwrap_or(TypeExpr::Fixed(16, 8)),
             ExprKind::BoolLit(_) => TypeExpr::Bit,
             ExprKind::Ident(name) => match self.vars.get(name) {
@@ -509,9 +459,9 @@ impl<'a> ModuleChecker<'a> {
                 }
                 TypeExpr::Named("<error>".into(), Vec::new())
             }
-            ExprKind::MethodCall {
-                receiver, method, ..
-            } => self.infer_method_call(receiver, method, expr.span),
+            ExprKind::MethodCall { receiver, method, .. } => {
+                self.infer_method_call(receiver, method, expr.span)
+            }
             ExprKind::Field { receiver, field } => {
                 let _ = self.infer_expr(receiver, None);
                 let _ = field;
@@ -547,10 +497,10 @@ impl<'a> ModuleChecker<'a> {
                 for item in items {
                     elem_ty = self.infer_expr(item, elem_expected.as_ref());
                 }
-                TypeExpr::Array(Box::new(elem_ty), Box::new(Expr {
-                    kind: ExprKind::IntLit(items.len() as i128),
-                    span: expr.span,
-                }))
+                TypeExpr::Array(
+                    Box::new(elem_ty),
+                    Box::new(Expr { kind: ExprKind::IntLit(items.len() as i128), span: expr.span }),
+                )
             }
             ExprKind::ArrayRepeat { value, count } => {
                 let elem_expected = expected.and_then(|t| match t {
@@ -614,7 +564,13 @@ impl<'a> ModuleChecker<'a> {
         }
     }
 
-    fn infer_binary(&mut self, op: BinOp, lhs: &Expr, rhs: &Expr, expected: Option<&TypeExpr>) -> TypeExpr {
+    fn infer_binary(
+        &mut self,
+        op: BinOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        expected: Option<&TypeExpr>,
+    ) -> TypeExpr {
         match op {
             BinOp::And | BinOp::Or => {
                 self.check_bool_expr(lhs);
@@ -626,8 +582,14 @@ impl<'a> ModuleChecker<'a> {
                 self.infer_expr(rhs, Some(&lty));
                 TypeExpr::Bit
             }
-            BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem
-            | BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor => {
+            BinOp::Add
+            | BinOp::Sub
+            | BinOp::Mul
+            | BinOp::Div
+            | BinOp::Rem
+            | BinOp::BitAnd
+            | BinOp::BitOr
+            | BinOp::BitXor => {
                 let lty = self.infer_expr(lhs, expected);
                 let rty = self.infer_expr(rhs, Some(&lty));
                 if !types_compatible(&lty, &rty) {
@@ -664,10 +626,9 @@ pub fn describe_type(ty: &TypeExpr) -> String {
         TypeExpr::InOut(t) => format!("InOut<{}>", describe_type(t)),
         TypeExpr::Reg(t) => format!("Reg<{}>", describe_type(t)),
         TypeExpr::Wire(t) => format!("Wire<{}>", describe_type(t)),
-        TypeExpr::Tuple(ts) => format!(
-            "({})",
-            ts.iter().map(describe_type).collect::<Vec<_>>().join(", ")
-        ),
+        TypeExpr::Tuple(ts) => {
+            format!("({})", ts.iter().map(describe_type).collect::<Vec<_>>().join(", "))
+        }
         TypeExpr::Named(name, args) => {
             if args.is_empty() {
                 name.clone()

@@ -176,7 +176,10 @@ pub enum Stmt {
         span: Span,
     },
     /// A bare expression statement, e.g. `count.write(counter.read());`
-    Expr { expr: Expr, span: Span },
+    Expr {
+        expr: Expr,
+        span: Span,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Copy)]
@@ -231,7 +234,10 @@ pub enum ExprKind {
         args: Vec<Expr>,
     },
     /// `receiver.field`, e.g. `clk.rising` (parsed generically, refined later)
-    Field { receiver: Box<Expr>, field: String },
+    Field {
+        receiver: Box<Expr>,
+        field: String,
+    },
     /// `Name(args...)` — module instantiation, `Reg<T>(init)`, `Wire<T>(expr)`, or a function-style call.
     Call {
         callee: Box<Expr>,

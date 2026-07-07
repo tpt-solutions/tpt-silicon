@@ -18,11 +18,8 @@ pub fn emit_module(m: &IrModule, enums: &HashMap<String, EnumLayout>) -> String 
 
     let driven_by_assign: std::collections::HashSet<&str> =
         m.assigns.iter().map(|a| a.target.as_str()).collect();
-    let driven_by_process: std::collections::HashSet<&str> = m
-        .processes
-        .iter()
-        .flat_map(|p| collect_assign_targets(&p.body))
-        .collect();
+    let driven_by_process: std::collections::HashSet<&str> =
+        m.processes.iter().flat_map(|p| collect_assign_targets(&p.body)).collect();
 
     writeln!(out, "module {} (", m.name).unwrap();
     let port_lines: Vec<String> = m
@@ -94,13 +91,8 @@ pub fn emit_module(m: &IrModule, enums: &HashMap<String, EnumLayout>) -> String 
 
     if !m.assigns.is_empty() {
         for assign in &m.assigns {
-            writeln!(
-                out,
-                "    assign {} = {};",
-                assign.target,
-                emit_expr(&assign.value, enums)
-            )
-            .unwrap();
+            writeln!(out, "    assign {} = {};", assign.target, emit_expr(&assign.value, enums))
+                .unwrap();
         }
         out.push('\n');
     }
@@ -114,11 +106,7 @@ fn collect_assign_targets(stmts: &[IrStmt]) -> Vec<&str> {
     for stmt in stmts {
         match stmt {
             IrStmt::Assign(a) => out.push(a.target.as_str()),
-            IrStmt::If {
-                then_branch,
-                else_branch,
-                ..
-            } => {
+            IrStmt::If { then_branch, else_branch, .. } => {
                 out.extend(collect_assign_targets(then_branch));
                 if let Some(e) = else_branch {
                     out.extend(collect_assign_targets(e));
@@ -148,18 +136,20 @@ fn indent(level: usize, out: &mut String) {
     }
 }
 
-fn emit_stmt(stmt: &IrStmt, enums: &HashMap<String, EnumLayout>, level: usize, out: &mut String, procedural: bool) {
+fn emit_stmt(
+    stmt: &IrStmt,
+    enums: &HashMap<String, EnumLayout>,
+    level: usize,
+    out: &mut String,
+    procedural: bool,
+) {
     match stmt {
         IrStmt::Assign(a) => {
             indent(level, out);
             let op = if procedural { "<=" } else { "=" };
             writeln!(out, "{} {op} {};", a.target, emit_expr(&a.value, enums)).unwrap();
         }
-        IrStmt::If {
-            cond,
-            then_branch,
-            else_branch,
-        } => {
+        IrStmt::If { cond, then_branch, else_branch } => {
             indent(level, out);
             writeln!(out, "if ({}) begin", emit_expr(cond, enums)).unwrap();
             for s in then_branch {
@@ -236,12 +226,7 @@ fn emit_expr(expr: &IrExpr, enums: &HashMap<String, EnumLayout>) -> String {
         IrExpr::BoolLit(v) => (if *v { "1'b1" } else { "1'b0" }).to_string(),
         IrExpr::Ident(name) => name.clone(),
         IrExpr::Binary { op, lhs, rhs } => {
-            format!(
-                "({} {} {})",
-                emit_expr(lhs, enums),
-                binop_str(*op),
-                emit_expr(rhs, enums)
-            )
+            format!("({} {} {})", emit_expr(lhs, enums), binop_str(*op), emit_expr(rhs, enums))
         }
         IrExpr::Unary { op, expr } => {
             let sym = match op {

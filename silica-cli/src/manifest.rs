@@ -60,10 +60,7 @@ pub struct BuildConfig {
 
 impl Default for BuildConfig {
     fn default() -> Self {
-        BuildConfig {
-            target: default_target(),
-            optimization: default_optimization(),
-        }
+        BuildConfig { target: default_target(), optimization: default_optimization() }
     }
 }
 

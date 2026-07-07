@@ -32,11 +32,7 @@ fn main() -> ExitCode {
     match cli.command {
         Command::Parse { file } => run_parse(&file),
         Command::Check { file } => run_check(&file),
-        Command::Build {
-            file,
-            backend,
-            output,
-        } => run_build(&file, &backend, output),
+        Command::Build { file, backend, output } => run_build(&file, &backend, output),
     }
 }
 
@@ -89,7 +85,9 @@ fn run_check(file: &PathBuf) -> ExitCode {
 
 fn run_build(file: &PathBuf, backend: &str, output: Option<PathBuf>) -> ExitCode {
     if backend != "verilog" {
-        eprintln!("error: unsupported backend `{backend}` (only `verilog` is implemented in Phase 1)");
+        eprintln!(
+            "error: unsupported backend `{backend}` (only `verilog` is implemented in Phase 1)"
+        );
         return ExitCode::FAILURE;
     }
     if let Some(dir) = file.parent() {
