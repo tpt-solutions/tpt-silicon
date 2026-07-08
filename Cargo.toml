@@ -10,6 +10,13 @@ members = [
     "tpt-lint",
     "tpt-fmt",
     "tpt-doc",
+    "tpt-ir",
+    "silica-tptir",
+    "tpt-synth",
+    "tpt-sim",
+    "tpt-test",
+    "tpt-wave",
+    "benches",
 ]
 
 [workspace.package]

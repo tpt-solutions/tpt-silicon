@@ -1,0 +1,17 @@
+[package]
+name = "silica-tptir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+silica-ir = { path = "../silica-ir" }
+tpt-ir = { path = "../tpt-ir" }
+
+[dev-dependencies]
+silica-parse = { path = "../silica-parse" }
+silica-typecheck = { path = "../silica-typecheck" }
+
+[lints]
+workspace = true

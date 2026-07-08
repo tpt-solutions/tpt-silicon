@@ -1,0 +1,19 @@
+[package]
+name = "tpt-test"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "tpt-test"
+path = "src/main.rs"
+
+[dependencies]
+tpt-ir = { path = "../tpt-ir" }
+tpt-sim = { path = "../tpt-sim" }
+tpt-synth = { path = "../tpt-synth" }
+clap = { version = "4", features = ["derive"] }
+
+[lints]
+workspace = true

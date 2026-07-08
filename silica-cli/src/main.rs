@@ -84,9 +84,9 @@ fn run_check(file: &PathBuf) -> ExitCode {
 }
 
 fn run_build(file: &PathBuf, backend: &str, output: Option<PathBuf>) -> ExitCode {
-    if backend != "verilog" {
+    if backend != "verilog" && backend != "tptir" {
         eprintln!(
-            "error: unsupported backend `{backend}` (only `verilog` is implemented in Phase 1)"
+            "error: unsupported backend `{backend}` (expected `verilog` or `tptir`)"
         );
         return ExitCode::FAILURE;
     }
@@ -122,6 +122,25 @@ fn run_build(file: &PathBuf, backend: &str, output: Option<PathBuf>) -> ExitCode
         return ExitCode::FAILURE;
     }
     let ir = silica_ir::lower(&checked);
+
+    if backend == "tptir" {
+        let tpt = silica_tptir::lower_program(&ir);
+        let bytes = match tpt_ir::to_bytes(&tpt) {
+            Ok(b) => b,
+            Err(e) => {
+                eprintln!("error: failed to serialize TPT IR: {e}");
+                return ExitCode::FAILURE;
+            }
+        };
+        let out_path = output.unwrap_or_else(|| file.with_extension("tptir"));
+        if let Err(e) = std::fs::write(&out_path, bytes) {
+            eprintln!("error: failed to write {}: {e}", out_path.display());
+            return ExitCode::FAILURE;
+        }
+        println!("wrote {}", out_path.display());
+        return ExitCode::SUCCESS;
+    }
+
     let verilog = silica_verilog::emit_program(&ir);
 
     let out_path = output.unwrap_or_else(|| file.with_extension("v"));

@@ -1,0 +1,29 @@
+[package]
+name = "tpt-benches"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
+criterion = "0.5"
+silica-parse = { path = "../silica-parse" }
+silica-typecheck = { path = "../silica-typecheck" }
+silica-ir = { path = "../silica-ir" }
+silica-tptir = { path = "../silica-tptir" }
+tpt-synth = { path = "../tpt-synth" }
+tpt-sim = { path = "../tpt-sim" }
+tpt-ir = { path = "../tpt-ir" }
+
+[[bench]]
+name = "pipeline"
+harness = false
+
+[features]
+jit = ["tpt-sim/jit"]
+
+[lints]
+workspace = true

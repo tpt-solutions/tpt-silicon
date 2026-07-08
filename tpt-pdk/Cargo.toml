@@ -1,0 +1,13 @@
+[package]
+name = "tpt-pdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "SkyWater 130nm PDK data — cell library, design rules, layer map"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+
+[lints]
+workspace = true
