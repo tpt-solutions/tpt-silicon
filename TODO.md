@@ -53,7 +53,7 @@ AI integration is deferred (see Backlog).
       parse-error reporting before running their own tool-specific output
 
 ## Phase 3 — Shared IR, Synthesis, Simulation
-- [x] Design and implement **TPT IR** (`tpt-ir`): structural (`Instance`), behavioral (`Assign`/`Always` over `Expr` trees), and primitive/structural (`Gate`/`Arith`/`Compare`/`Mux`/`Register`/`Memory` over `NetRef`) node types per `spec.txt` §3.2, sharing one `Module`/`Program` — the common format between `tpt-synth` and `tpt-sim` (`tpt-place` still pending, Phase 4). Versioned bincode serialization (`IR_VERSION` tag) and per-module `content_hash()` (metadata-independent) for incremental reprocessing.
+- [x] Design and implement **TPT IR** (`tpt-ir`): structural (`Instance`), behavioral (`Assign`/`Always` over `Expr` trees), and primitive/structural (`Gate`/`Arith`/`Compare`/`Mux`/`Register`/`Memory` over `NetRef`) node types per `spec.txt` §3.2, sharing one `Module`/`Program` — the common format between `tpt-synth`, `tpt-sim`, `tpt-place`, and `tpt-drc`. Versioned bincode serialization (`IR_VERSION` tag) and per-module `content_hash()` (metadata-independent) for incremental reprocessing.
 - [x] `silica-tptir`: Silica IR → TPT IR backend (parallel to `silica-verilog`), including `Wire<T>(expr)` continuous-driver lowering and `Reg<T>(literal)` initial-value propagation into `Register::init`
 - [x] `tpt-synth`: elaboration (RTL `Assign`/`Always`+`Expr` → flat netlist, including dynamic bit-index → `Mux` lowering), constant folding + propagation + DCE, boolean simplification (double-negation, identities, `x op x`), technology mapping to `sky130_fd_sc_hd` standard cells (2-input gates, 2-input mux, plain DFFs — word-level arithmetic/wide-mux/enable-reset registers left unmapped, documented), and sequential optimization (equivalent-register merging; full retiming deferred, tracked as a TODO in `seq_opt.rs`)
 - [x] `tpt-sim`: event-driven two-phase (comb settle, then simultaneous register update) interpreter, four-state (0/1/X/Z) `Value` type with documented Verilog-style propagation rules, VCD output (`$dumpvars` + changed-signal diffing). Cranelift JIT deferred per plan — this is a correctness-first interpreter; instance/memory-node simulation also deferred (flat single-module designs only, which covers all shipped examples)
@@ -64,10 +64,11 @@ AI integration is deferred (see Backlog).
 `silica build --backend tptir` now emits TPT IR bincode consumable by `tpt-synth`/`tpt-sim`/`tpt-test`; verified end-to-end on `examples/counter.silica` (parse → check → lower → tptir → synth → sim w/ VCD → testbench + coverage).
 
 ## Phase 4 — Physical Design
-- [ ] `tpt-place`: global placement (analytical/force-directed), detailed placement/legalization
-- [ ] Global + detailed routing, clock tree synthesis, power grid generation
-- [ ] `tpt-drc`: rule checking (R-tree spatial indexing), LVS, antenna/density checks
-- [ ] SkyWater 130nm PDK integration, GDSII export
+- [x] `tpt-pdk`: SkyWater 130nm PDK data (10 cell definitions, GDSII layer map, design rules, tech params) — `Pdk` trait for multi-PDK support, `Sky130Hd` implementation
+- [x] `tpt-layout`: Physical layout model (geometry primitives, `CellPlacement`, `PlacementGrid`, `RoutingState`, `NetConnectivity`, GDSII binary writer) — shared between `tpt-place` and `tpt-drc`
+- [x] `tpt-place`: global placement (force-directed with row-based legalization), global routing (M1 vertical / M2 horizontal tracks), detailed routing (via insertion), clock tree synthesis (buffer insertion), power grid generation (VDD/VSS rings + straps), GDSII export
+- [x] `tpt-drc`: R-tree spatial indexing (`rstar`), minimum width/spacing checks, via enclosure checks, antenna ratio checks, density checks (100um windows), LVS (layout vs. schematic comparison)
+- [x] All 123 tests pass across 20 crates, clippy clean, formatting clean
 
 ## Phase 5 — Desktop App / Unified IDE
 - [ ] Tauri shell (Rust backend + React/TypeScript frontend)

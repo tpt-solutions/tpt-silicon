@@ -119,7 +119,8 @@ mod example_smoke_tests {
         let program = build_file("../examples/uart_tx.silica");
         let synthesized = synthesize(&program);
         assert_eq!(synthesized.modules.len(), 1);
-        let has_mux = synthesized.modules[0].body.iter().any(|n| matches!(n, tpt_ir::IrNode::Mux(_)));
+        let has_mux =
+            synthesized.modules[0].body.iter().any(|n| matches!(n, tpt_ir::IrNode::Mux(_)));
         assert!(has_mux, "dynamic bit-select should lower to at least one Mux");
     }
 }

@@ -63,15 +63,29 @@ impl JitComb {
         let seq_falling_id = build_seq_fn(module, &mut jit_module, Edge::Falling)?;
         jit_module.finalize_definitions().ok()?;
 
-        let comb = unsafe { std::mem::transmute::<*const u8, extern "C" fn(*mut u64)>(jit_module.get_finalized_function(comb_id)) };
+        let comb = unsafe {
+            std::mem::transmute::<*const u8, extern "C" fn(*mut u64)>(
+                jit_module.get_finalized_function(comb_id),
+            )
+        };
         let seq_rising = unsafe {
-            std::mem::transmute::<*const u8, extern "C" fn(*mut u64)>(jit_module.get_finalized_function(seq_rising_id))
+            std::mem::transmute::<*const u8, extern "C" fn(*mut u64)>(
+                jit_module.get_finalized_function(seq_rising_id),
+            )
         };
         let seq_falling = unsafe {
-            std::mem::transmute::<*const u8, extern "C" fn(*mut u64)>(jit_module.get_finalized_function(seq_falling_id))
+            std::mem::transmute::<*const u8, extern "C" fn(*mut u64)>(
+                jit_module.get_finalized_function(seq_falling_id),
+            )
         };
 
-        Some(JitComb { _module: jit_module, comb, seq_rising, seq_falling, net_count: module.signals.len() })
+        Some(JitComb {
+            _module: jit_module,
+            comb,
+            seq_rising,
+            seq_falling,
+            net_count: module.signals.len(),
+        })
     }
 
     pub fn run_comb(&self, buf: &mut [u64]) {
@@ -86,7 +100,10 @@ impl JitComb {
     }
 }
 
-fn declare_ptr_fn(name: &str, jit_module: &mut JITModule) -> Option<(FuncId, cranelift_codegen::ir::Signature)> {
+fn declare_ptr_fn(
+    name: &str,
+    jit_module: &mut JITModule,
+) -> Option<(FuncId, cranelift_codegen::ir::Signature)> {
     let mut sig = jit_module.make_signature();
     sig.params.push(AbiParam::new(jit_module.target_config().pointer_type()));
     let id = jit_module.declare_function(name, Linkage::Export, &sig).ok()?;
@@ -164,7 +181,13 @@ impl<'a> Compiler<'a> {
         }
     }
 
-    fn gate(&mut self, fb: &mut FunctionBuilder, op: GateOp, inputs: &[NetRef], width: u32) -> ClifValue {
+    fn gate(
+        &mut self,
+        fb: &mut FunctionBuilder,
+        op: GateOp,
+        inputs: &[NetRef],
+        width: u32,
+    ) -> ClifValue {
         let vals: Vec<ClifValue> = inputs.iter().map(|nr| self.netref(fb, nr)).collect();
         let raw = match (op, vals.as_slice()) {
             (GateOp::And, [a, b]) => fb.ins().band(*a, *b),
@@ -189,7 +212,14 @@ impl<'a> Compiler<'a> {
         mask_to(fb, raw, width)
     }
 
-    fn arith(&mut self, fb: &mut FunctionBuilder, op: ArithOp, lhs: &NetRef, rhs: &NetRef, width: u32) -> ClifValue {
+    fn arith(
+        &mut self,
+        fb: &mut FunctionBuilder,
+        op: ArithOp,
+        lhs: &NetRef,
+        rhs: &NetRef,
+        width: u32,
+    ) -> ClifValue {
         let a = self.netref(fb, lhs);
         let b = self.netref(fb, rhs);
         let raw = match op {
@@ -204,7 +234,13 @@ impl<'a> Compiler<'a> {
         mask_to(fb, raw, width)
     }
 
-    fn compare(&mut self, fb: &mut FunctionBuilder, op: CompareOp, lhs: &NetRef, rhs: &NetRef) -> ClifValue {
+    fn compare(
+        &mut self,
+        fb: &mut FunctionBuilder,
+        op: CompareOp,
+        lhs: &NetRef,
+        rhs: &NetRef,
+    ) -> ClifValue {
         let a = self.netref(fb, lhs);
         let b = self.netref(fb, rhs);
         let cc = match op {
@@ -219,7 +255,13 @@ impl<'a> Compiler<'a> {
         fb.ins().uextend(types::I64, cmp)
     }
 
-    fn mux(&mut self, fb: &mut FunctionBuilder, sel: &NetRef, inputs: &[NetRef], width: u32) -> ClifValue {
+    fn mux(
+        &mut self,
+        fb: &mut FunctionBuilder,
+        sel: &NetRef,
+        inputs: &[NetRef],
+        width: u32,
+    ) -> ClifValue {
         let sel_v = self.netref(fb, sel);
         let vals: Vec<ClifValue> = inputs.iter().map(|nr| self.netref(fb, nr)).collect();
         let mut acc = *vals.last().expect("Mux always has at least one input");
@@ -253,7 +295,13 @@ fn safe_div_rem(fb: &mut FunctionBuilder, a: ClifValue, b: ClifValue, is_div: bo
     fb.ins().select(is_zero, zero, result)
 }
 
-fn safe_shift(fb: &mut FunctionBuilder, a: ClifValue, amount: ClifValue, width: u32, is_left: bool) -> ClifValue {
+fn safe_shift(
+    fb: &mut FunctionBuilder,
+    a: ClifValue,
+    amount: ClifValue,
+    width: u32,
+    is_left: bool,
+) -> ClifValue {
     // Match the interpreter's `eval_arith` Shl/Shr: shifting by >= width is
     // defined as 0, not hardware's mod-64 wraparound behavior.
     let width_v = fb.ins().iconst(types::I64, width as i64);
@@ -298,7 +346,11 @@ fn build_comb_fn(module: &TptModule, jit_module: &mut JITModule) -> Option<FuncI
                     let v = c.mux(&mut fb, &mx.sel, &mx.inputs, w);
                     c.store_net(&mut fb, mx.output, v);
                 }
-                IrNode::Register(_) | IrNode::Instance(_) | IrNode::Memory(_) | IrNode::Assign(_) | IrNode::Always(_) => {}
+                IrNode::Register(_)
+                | IrNode::Instance(_)
+                | IrNode::Memory(_)
+                | IrNode::Assign(_)
+                | IrNode::Always(_) => {}
             }
         }
         fb.ins().return_(&[]);

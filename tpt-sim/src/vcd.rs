@@ -99,9 +99,24 @@ mod tests {
     #[test]
     fn writes_header_and_only_dumps_changed_signals() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "a".into(), kind: SignalKind::Wire, ty: Ty::bit(), init: None });
-        m.signals.push(Signal { name: "b".into(), kind: SignalKind::Wire, ty: Ty::uint(4), init: None });
-        m.ports.push(tpt_ir::Port { name: "a".into(), direction: PortDirection::Output, ty: Ty::bit(), net: 0 });
+        m.signals.push(Signal {
+            name: "a".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "b".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::uint(4),
+            init: None,
+        });
+        m.ports.push(tpt_ir::Port {
+            name: "a".into(),
+            direction: PortDirection::Output,
+            ty: Ty::bit(),
+            net: 0,
+        });
 
         let mut buf = Vec::new();
         let mut writer = VcdWriter::new(&mut buf, &m, &[0, 1]).unwrap();

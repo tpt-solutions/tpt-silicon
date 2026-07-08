@@ -1,0 +1,19 @@
+{
+  "productName": "TPT Silicon",
+  "identifier": "com.tpt.silicon",
+  "build": {
+    "frontendDist": "../ui/dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "cd ../ui && npm run dev",
+    "beforeBuildCommand": "cd ../ui && npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "TPT Silicon IDE",
+        "width": 1400,
+        "height": 900
+      }
+    ]
+  }
+}

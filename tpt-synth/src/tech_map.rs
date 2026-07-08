@@ -94,10 +94,25 @@ pub fn tech_map(module: &mut Module) {
 }
 
 fn is_mappable_gate(op: GateOp) -> bool {
-    matches!(op, GateOp::And | GateOp::Or | GateOp::Xor | GateOp::Nand | GateOp::Nor | GateOp::Xnor | GateOp::Not | GateOp::Buf)
+    matches!(
+        op,
+        GateOp::And
+            | GateOp::Or
+            | GateOp::Xor
+            | GateOp::Nand
+            | GateOp::Nor
+            | GateOp::Xnor
+            | GateOp::Not
+            | GateOp::Buf
+    )
 }
 
-fn gate_instance(op: GateOp, fresh_name: &mut impl FnMut(&str) -> String, inputs: Vec<NetRef>, output: NetRef) -> IrNode {
+fn gate_instance(
+    op: GateOp,
+    fresh_name: &mut impl FnMut(&str) -> String,
+    inputs: Vec<NetRef>,
+    output: NetRef,
+) -> IrNode {
     let (cell, pins): (&str, Vec<&str>) = match op {
         GateOp::And => (AND2, vec!["A", "B", "X"]),
         GateOp::Or => (OR2, vec!["A", "B", "X"]),
@@ -126,9 +141,24 @@ mod tests {
     #[test]
     fn maps_2bit_and_gate_to_two_and2_cells() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "a".into(), kind: SignalKind::Wire, ty: Ty::uint(2) , init: None });
-        m.signals.push(Signal { name: "b".into(), kind: SignalKind::Wire, ty: Ty::uint(2) , init: None });
-        m.signals.push(Signal { name: "o".into(), kind: SignalKind::Wire, ty: Ty::uint(2) , init: None });
+        m.signals.push(Signal {
+            name: "a".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::uint(2),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "b".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::uint(2),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "o".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::uint(2),
+            init: None,
+        });
         m.body.push(IrNode::Gate(Gate {
             op: GateOp::And,
             output: 2,
@@ -150,9 +180,24 @@ mod tests {
     #[test]
     fn maps_plain_register_to_dff_per_bit() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "clk".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "d".into(), kind: SignalKind::Wire, ty: Ty::uint(4) , init: None });
-        m.signals.push(Signal { name: "q".into(), kind: SignalKind::Reg, ty: Ty::uint(4) , init: None });
+        m.signals.push(Signal {
+            name: "clk".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "d".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::uint(4),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "q".into(),
+            kind: SignalKind::Reg,
+            ty: Ty::uint(4),
+            init: None,
+        });
         m.body.push(IrNode::Register(tpt_ir::Register {
             output: 2,
             data: NetRef::Net(1),
@@ -163,17 +208,38 @@ mod tests {
             init: None,
         }));
         tech_map(&mut m);
-        let dffs = m.body.iter().filter(|n| matches!(n, IrNode::Instance(i) if i.module == DFF)).count();
+        let dffs =
+            m.body.iter().filter(|n| matches!(n, IrNode::Instance(i) if i.module == DFF)).count();
         assert_eq!(dffs, 4);
     }
 
     #[test]
     fn leaves_registers_with_enable_unmapped() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "clk".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "d".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "en".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "q".into(), kind: SignalKind::Reg, ty: Ty::bit() , init: None });
+        m.signals.push(Signal {
+            name: "clk".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "d".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "en".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "q".into(),
+            kind: SignalKind::Reg,
+            ty: Ty::bit(),
+            init: None,
+        });
         m.body.push(IrNode::Register(tpt_ir::Register {
             output: 3,
             data: NetRef::Net(1),

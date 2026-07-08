@@ -68,7 +68,8 @@ fn main() -> ExitCode {
                 &m,
                 &tpt_test::TestbenchOptions { cycles, seed, clock_period: 10 },
             );
-            let out_path = output.unwrap_or_else(|| input.with_file_name(format!("{}_tb.v", m.name)));
+            let out_path =
+                output.unwrap_or_else(|| input.with_file_name(format!("{}_tb.v", m.name)));
             if let Err(e) = std::fs::write(&out_path, tb) {
                 eprintln!("error: failed to write {}: {e}", out_path.display());
                 return ExitCode::FAILURE;
@@ -81,8 +82,10 @@ fn main() -> ExitCode {
                 Ok(m) => m,
                 Err(code) => return code,
             };
-            let needs_elaboration =
-                m.body.iter().any(|n| matches!(n, tpt_ir::IrNode::Assign(_) | tpt_ir::IrNode::Always(_)));
+            let needs_elaboration = m
+                .body
+                .iter()
+                .any(|n| matches!(n, tpt_ir::IrNode::Assign(_) | tpt_ir::IrNode::Always(_)));
             let m = if needs_elaboration {
                 let program = tpt_ir::Program { modules: vec![m], top: None };
                 tpt_synth::elaborate(&program).modules.into_iter().next().unwrap()
@@ -109,10 +112,18 @@ fn main() -> ExitCode {
                 cov.sample(&sim.state);
             }
             let report = cov.report();
-            println!("toggle coverage: {:.1}% ({}/{} bits)", report.percent(), report.covered_bits, report.total_bits);
+            println!(
+                "toggle coverage: {:.1}% ({}/{} bits)",
+                report.percent(),
+                report.covered_bits,
+                report.total_bits
+            );
             for sig in &report.per_signal {
                 if sig.covered_bits < sig.total_bits {
-                    println!("  {}: {}/{} bits toggled", sig.name, sig.covered_bits, sig.total_bits);
+                    println!(
+                        "  {}: {}/{} bits toggled",
+                        sig.name, sig.covered_bits, sig.total_bits
+                    );
                 }
             }
             ExitCode::SUCCESS

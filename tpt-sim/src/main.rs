@@ -62,7 +62,8 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let mut writer = match tpt_sim::VcdWriter::new(std::io::BufWriter::new(file), &module, &net_ids) {
+    let mut writer = match tpt_sim::VcdWriter::new(std::io::BufWriter::new(file), &module, &net_ids)
+    {
         Ok(w) => w,
         Err(e) => {
             eprintln!("error: failed to write VCD header: {e}");

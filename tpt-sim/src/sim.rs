@@ -137,10 +137,16 @@ impl Simulator {
 
     fn eval_netref(&self, nr: &NetRef) -> Value {
         match nr {
-            NetRef::Net(id) => self.state.get(id).copied().unwrap_or(Value::x(self.module.signals[*id as usize].ty.width)),
+            NetRef::Net(id) => self
+                .state
+                .get(id)
+                .copied()
+                .unwrap_or(Value::x(self.module.signals[*id as usize].ty.width)),
             NetRef::Const(c) => Value::from_const(c),
             NetRef::Slice { base, hi, lo } => self.eval_netref(base).slice(*hi, *lo),
-            NetRef::Concat(items) => Value::concat(&items.iter().map(|i| self.eval_netref(i)).collect::<Vec<_>>()),
+            NetRef::Concat(items) => {
+                Value::concat(&items.iter().map(|i| self.eval_netref(i)).collect::<Vec<_>>())
+            }
         }
     }
 
@@ -170,7 +176,8 @@ impl Simulator {
                 IrNode::Mux(mx) => {
                     let width = self.module.signals[mx.output as usize].ty.width;
                     let sel = self.eval_netref(&mx.sel);
-                    let vals: Vec<Value> = mx.inputs.iter().map(|nr| self.eval_netref(nr)).collect();
+                    let vals: Vec<Value> =
+                        mx.inputs.iter().map(|nr| self.eval_netref(nr)).collect();
                     Some((mx.output, eval_mux(&sel, &vals, width)))
                 }
                 _ => None,
@@ -371,7 +378,10 @@ mod jit_tests {
         interp.set_bits("enable", 1);
 
         let mut jit = Simulator::new(build(src));
-        assert!(jit.enable_jit(), "counter should be JIT-applicable (all widths <= 64, single clock)");
+        assert!(
+            jit.enable_jit(),
+            "counter should be JIT-applicable (all widths <= 64, single clock)"
+        );
         jit.set_bits("enable", 0);
         jit.set_bits("rst", 1);
         // The very first tick still falls back to the interpreter: `clk`
@@ -407,8 +417,16 @@ mod jit_tests {
         jit.set_bits("rst", 0);
 
         let inputs = ["push", "push_data", "pop"];
-        let pattern: [(u128, u128, u128); 8] =
-            [(1, 10, 0), (1, 20, 0), (0, 0, 1), (1, 30, 0), (0, 0, 1), (0, 0, 1), (1, 40, 0), (1, 50, 0)];
+        let pattern: [(u128, u128, u128); 8] = [
+            (1, 10, 0),
+            (1, 20, 0),
+            (0, 0, 1),
+            (1, 30, 0),
+            (0, 0, 1),
+            (0, 0, 1),
+            (1, 40, 0),
+            (1, 50, 0),
+        ];
         for (push, data, pop) in pattern {
             interp.set_bits(inputs[0], push);
             interp.set_bits(inputs[1], data);

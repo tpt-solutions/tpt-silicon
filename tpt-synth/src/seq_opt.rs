@@ -64,7 +64,10 @@ impl From<&Register> for RegKey {
             clock: r.clock,
             edge: r.edge,
             enable: r.enable.clone(),
-            reset: r.reset.as_ref().map(|rs| (rs.signal, rs.active_high, rs.synchronous, rs.value.value)),
+            reset: r
+                .reset
+                .as_ref()
+                .map(|rs| (rs.signal, rs.active_high, rs.synchronous, rs.value.value)),
             init: r.init.map(|c| c.value),
         }
     }
@@ -99,7 +102,9 @@ fn rewrite_node(node: &mut IrNode, replace: &HashMap<NetId, NetId>) {
             mx.inputs.iter_mut().for_each(|i| rewrite_netref(i, replace));
         }
         IrNode::Register(r) => rewrite_netref(&mut r.data, replace),
-        IrNode::Instance(inst) => inst.connections.iter_mut().for_each(|(_, nr)| rewrite_netref(nr, replace)),
+        IrNode::Instance(inst) => {
+            inst.connections.iter_mut().for_each(|(_, nr)| rewrite_netref(nr, replace))
+        }
         IrNode::Memory(mem) => {
             for w in &mut mem.write_ports {
                 rewrite_netref(&mut w.addr, replace);
@@ -121,12 +126,42 @@ mod tests {
     #[test]
     fn merges_identical_registers_and_rewrites_uses() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "clk".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "d".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "q1".into(), kind: SignalKind::Reg, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "q2".into(), kind: SignalKind::Reg, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "o".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.ports.push(Port { name: "o".into(), direction: PortDirection::Output, ty: Ty::bit(), net: 4 });
+        m.signals.push(Signal {
+            name: "clk".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "d".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "q1".into(),
+            kind: SignalKind::Reg,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "q2".into(),
+            kind: SignalKind::Reg,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "o".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.ports.push(Port {
+            name: "o".into(),
+            direction: PortDirection::Output,
+            ty: Ty::bit(),
+            net: 4,
+        });
 
         m.body.push(IrNode::Register(Register {
             output: 2,

@@ -24,8 +24,7 @@ pub use node::{
     MemReadPort, MemWritePort, Memory, Mux, Register, ResetSpec, Stmt,
 };
 pub use types::{
-    BinOp, ConstValue, Edge, Expr, NetId, NetRef, Port, PortDirection, Signal, SignalKind, Ty,
-    UnOp,
+    BinOp, ConstValue, Edge, Expr, NetId, NetRef, Port, PortDirection, Signal, SignalKind, Ty, UnOp,
 };
 
 /// Bumped whenever the on-disk (bincode) shape of [`Program`] changes in a
@@ -67,16 +66,46 @@ mod tests {
     fn dff_module() -> Module {
         let mut m = Module::new("Dff");
         let clk = m.signals.len() as NetId;
-        m.signals.push(Signal { name: "clk".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.ports.push(Port { name: "clk".into(), direction: PortDirection::Input, ty: Ty::bit(), net: clk });
+        m.signals.push(Signal {
+            name: "clk".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.ports.push(Port {
+            name: "clk".into(),
+            direction: PortDirection::Input,
+            ty: Ty::bit(),
+            net: clk,
+        });
 
         let d = m.signals.len() as NetId;
-        m.signals.push(Signal { name: "d".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.ports.push(Port { name: "d".into(), direction: PortDirection::Input, ty: Ty::bit(), net: d });
+        m.signals.push(Signal {
+            name: "d".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.ports.push(Port {
+            name: "d".into(),
+            direction: PortDirection::Input,
+            ty: Ty::bit(),
+            net: d,
+        });
 
         let q = m.signals.len() as NetId;
-        m.signals.push(Signal { name: "q".into(), kind: SignalKind::Reg, ty: Ty::bit() , init: None });
-        m.ports.push(Port { name: "q".into(), direction: PortDirection::Output, ty: Ty::bit(), net: q });
+        m.signals.push(Signal {
+            name: "q".into(),
+            kind: SignalKind::Reg,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.ports.push(Port {
+            name: "q".into(),
+            direction: PortDirection::Output,
+            ty: Ty::bit(),
+            net: q,
+        });
 
         m.body.push(IrNode::Register(Register {
             output: q,
@@ -123,7 +152,11 @@ mod tests {
     fn content_hash_changes_when_body_changes() {
         let mut a = dff_module();
         let b = a.clone();
-        a.body.push(IrNode::Gate(Gate { op: GateOp::Buf, output: 0, inputs: vec![NetRef::Net(1)] }));
+        a.body.push(IrNode::Gate(Gate {
+            op: GateOp::Buf,
+            output: 0,
+            inputs: vec![NetRef::Net(1)],
+        }));
         assert_ne!(a.content_hash(), b.content_hash());
     }
 }

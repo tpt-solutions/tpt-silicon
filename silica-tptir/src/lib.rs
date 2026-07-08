@@ -7,8 +7,8 @@
 use std::collections::HashMap;
 use tpt_ir::{
     Always, Assign as TptAssign, BinOp as TptBinOp, CaseArm as TptCaseArm, ConstValue,
-    Edge as TptEdge, Expr as TptExpr, Instance as TptInstance, IrNode, Module as TptModule,
-    NetId, Port as TptPort, PortDirection, Program as TptProgram, Signal as TptSignal,
+    Edge as TptEdge, Expr as TptExpr, Instance as TptInstance, IrNode, Module as TptModule, NetId,
+    Port as TptPort, PortDirection, Program as TptProgram, Signal as TptSignal,
     SignalKind as TptSignalKind, Stmt as TptStmt, Ty, UnOp as TptUnOp,
 };
 
@@ -43,7 +43,12 @@ fn lower_module(m: &IrModule, enums: &HashMap<String, EnumLayout>) -> TptModule 
     for port in &m.ports {
         let net = signals.len() as NetId;
         let ty = lower_type(&port.ty, enums);
-        signals.push(TptSignal { name: port.name.clone(), kind: TptSignalKind::Wire, ty , init: None });
+        signals.push(TptSignal {
+            name: port.name.clone(),
+            kind: TptSignalKind::Wire,
+            ty,
+            init: None,
+        });
         ids.insert(port.name.clone(), net);
         ports.push(TptPort {
             name: port.name.clone(),
@@ -120,15 +125,18 @@ fn lower_module(m: &IrModule, enums: &HashMap<String, EnumLayout>) -> TptModule 
         body,
         metadata: tpt_ir::Metadata {
             source_location: None,
-            timing: m.metadata.timing_ns.map(|ns| tpt_ir::TimingInfo { critical_path_ns: Some(ns) }),
-            power: m.metadata.power_mw.map(|mw| tpt_ir::PowerInfo {
-                dynamic_mw: Some(mw),
-                static_mw: None,
-            }),
-            area: m.metadata.area_um2.map(|a| tpt_ir::AreaInfo {
-                cell_count: None,
-                area_um2: Some(a),
-            }),
+            timing: m
+                .metadata
+                .timing_ns
+                .map(|ns| tpt_ir::TimingInfo { critical_path_ns: Some(ns) }),
+            power: m
+                .metadata
+                .power_mw
+                .map(|mw| tpt_ir::PowerInfo { dynamic_mw: Some(mw), static_mw: None }),
+            area: m
+                .metadata
+                .area_um2
+                .map(|a| tpt_ir::AreaInfo { cell_count: None, area_um2: Some(a) }),
         },
     }
 }
@@ -167,9 +175,10 @@ fn lower_assign(a: &IrAssign, table: &NetTable, enums: &HashMap<String, EnumLayo
 
 fn lower_stmt(s: &IrStmt, table: &NetTable, enums: &HashMap<String, EnumLayout>) -> TptStmt {
     match s {
-        IrStmt::Assign(a) => {
-            TptStmt::Assign { target: table.get(&a.target), value: expr_to_expr(&a.value, table, enums) }
-        }
+        IrStmt::Assign(a) => TptStmt::Assign {
+            target: table.get(&a.target),
+            value: expr_to_expr(&a.value, table, enums),
+        },
         IrStmt::If { cond, then_branch, else_branch } => TptStmt::If {
             cond: expr_to_expr(cond, table, enums),
             then_branch: then_branch.iter().map(|s| lower_stmt(s, table, enums)).collect(),
@@ -185,7 +194,11 @@ fn lower_stmt(s: &IrStmt, table: &NetTable, enums: &HashMap<String, EnumLayout>)
     }
 }
 
-fn lower_case_arm(a: &CaseArm, table: &NetTable, enums: &HashMap<String, EnumLayout>) -> TptCaseArm {
+fn lower_case_arm(
+    a: &CaseArm,
+    table: &NetTable,
+    enums: &HashMap<String, EnumLayout>,
+) -> TptCaseArm {
     TptCaseArm {
         value: a.discriminant.map(|d| ConstValue { value: d as i128, ty: Ty::uint(64) }),
         body: a.body.iter().map(|s| lower_stmt(s, table, enums)).collect(),
@@ -204,13 +217,13 @@ fn expr_to_expr(e: &IrExpr, table: &NetTable, enums: &HashMap<String, EnumLayout
             lhs: Box::new(expr_to_expr(lhs, table, enums)),
             rhs: Box::new(expr_to_expr(rhs, table, enums)),
         },
-        IrExpr::Unary { op, expr } => TptExpr::Unary {
-            op: lower_unop(*op),
-            expr: Box::new(expr_to_expr(expr, table, enums)),
-        },
-        IrExpr::Cast { expr, ty } => {
-            TptExpr::Cast { expr: Box::new(expr_to_expr(expr, table, enums)), ty: lower_type(ty, enums) }
+        IrExpr::Unary { op, expr } => {
+            TptExpr::Unary { op: lower_unop(*op), expr: Box::new(expr_to_expr(expr, table, enums)) }
         }
+        IrExpr::Cast { expr, ty } => TptExpr::Cast {
+            expr: Box::new(expr_to_expr(expr, table, enums)),
+            ty: lower_type(ty, enums),
+        },
         IrExpr::Index { base, index } => TptExpr::Index {
             base: Box::new(expr_to_expr(base, table, enums)),
             index: Box::new(expr_to_expr(index, table, enums)),
@@ -245,11 +258,17 @@ fn expr_to_netref(
 ) -> tpt_ir::NetRef {
     match e {
         IrExpr::Ident(name) => tpt_ir::NetRef::Net(table.get(name)),
-        IrExpr::IntLit(v, ty) => tpt_ir::NetRef::Const(ConstValue { value: *v, ty: lower_type(ty, enums) }),
-        IrExpr::BoolLit(v) => tpt_ir::NetRef::Const(ConstValue { value: *v as i128, ty: Ty::bit() }),
-        IrExpr::Slice { base, hi, lo } => {
-            tpt_ir::NetRef::Slice { base: Box::new(expr_to_netref(base, table, enums)), hi: *hi, lo: *lo }
+        IrExpr::IntLit(v, ty) => {
+            tpt_ir::NetRef::Const(ConstValue { value: *v, ty: lower_type(ty, enums) })
         }
+        IrExpr::BoolLit(v) => {
+            tpt_ir::NetRef::Const(ConstValue { value: *v as i128, ty: Ty::bit() })
+        }
+        IrExpr::Slice { base, hi, lo } => tpt_ir::NetRef::Slice {
+            base: Box::new(expr_to_netref(base, table, enums)),
+            hi: *hi,
+            lo: *lo,
+        },
         IrExpr::Concat(items) => {
             tpt_ir::NetRef::Concat(items.iter().map(|e| expr_to_netref(e, table, enums)).collect())
         }

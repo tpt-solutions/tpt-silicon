@@ -96,11 +96,12 @@ fn fold_pass(module: &mut Module) -> bool {
         let folded = match node {
             IrNode::Gate(g) => {
                 let consts: Option<Vec<ConstValue>> = g.inputs.iter().map(const_of).collect();
-                consts.and_then(|cs| eval_gate(g.op, &cs, out_ty(g.output)))
-                    .map(|c| (g.output, c))
+                consts.and_then(|cs| eval_gate(g.op, &cs, out_ty(g.output))).map(|c| (g.output, c))
             }
             IrNode::Arith(a) => match (const_of(&a.lhs), const_of(&a.rhs)) {
-                (Some(l), Some(r)) => eval_arith(a.op, l, r, out_ty(a.output)).map(|c| (a.output, c)),
+                (Some(l), Some(r)) => {
+                    eval_arith(a.op, l, r, out_ty(a.output)).map(|c| (a.output, c))
+                }
                 _ => None,
             },
             IrNode::Compare(c) => match (const_of(&c.lhs), const_of(&c.rhs)) {
@@ -123,7 +124,11 @@ fn fold_pass(module: &mut Module) -> bool {
                 IrNode::Gate(g) if g.op == GateOp::Buf && g.inputs == [NetRef::Const(value)]
             );
             if !already_folded {
-                *node = IrNode::Gate(tpt_ir::Gate { op: GateOp::Buf, output, inputs: vec![NetRef::Const(value)] });
+                *node = IrNode::Gate(tpt_ir::Gate {
+                    op: GateOp::Buf,
+                    output,
+                    inputs: vec![NetRef::Const(value)],
+                });
                 changed = true;
             }
         }
@@ -157,8 +162,12 @@ fn constant_nets(module: &Module) -> HashMap<NetId, ConstValue> {
             }
         }
     }
-    let output_ports: std::collections::HashSet<NetId> =
-        module.ports.iter().filter(|p| p.direction != tpt_ir::PortDirection::Input).map(|p| p.net).collect();
+    let output_ports: std::collections::HashSet<NetId> = module
+        .ports
+        .iter()
+        .filter(|p| p.direction != tpt_ir::PortDirection::Input)
+        .map(|p| p.net)
+        .collect();
 
     const_driver
         .into_iter()
@@ -203,9 +212,14 @@ fn propagate_and_dce(module: &mut Module) -> bool {
 
     // Drop the now-orphaned Buf(Const) producers (their output is no longer
     // referenced by anything after substitution, and it's not a port).
-    let used: std::collections::HashSet<NetId> = module.body.iter().flat_map(collect_used_nets).collect();
-    let output_ports: std::collections::HashSet<NetId> =
-        module.ports.iter().filter(|p| p.direction != tpt_ir::PortDirection::Input).map(|p| p.net).collect();
+    let used: std::collections::HashSet<NetId> =
+        module.body.iter().flat_map(collect_used_nets).collect();
+    let output_ports: std::collections::HashSet<NetId> = module
+        .ports
+        .iter()
+        .filter(|p| p.direction != tpt_ir::PortDirection::Input)
+        .map(|p| p.net)
+        .collect();
     let before = module.body.len();
     module.body.retain(|node| match node {
         IrNode::Gate(g) if g.op == GateOp::Buf && consts.contains_key(&g.output) => {
@@ -294,7 +308,9 @@ fn collect_used_nets(node: &IrNode) -> Vec<NetId> {
                 from_netref(e, &mut out);
             }
         }
-        IrNode::Instance(inst) => inst.connections.iter().for_each(|(_, nr)| from_netref(nr, &mut out)),
+        IrNode::Instance(inst) => {
+            inst.connections.iter().for_each(|(_, nr)| from_netref(nr, &mut out))
+        }
         IrNode::Memory(mem) => {
             for w in &mem.write_ports {
                 from_netref(&w.addr, &mut out);
@@ -321,7 +337,12 @@ mod tests {
     #[test]
     fn folds_constant_and_gate_to_buf() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "o".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
+        m.signals.push(Signal {
+            name: "o".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
         m.ports.push(tpt_ir::Port {
             name: "o".into(),
             direction: tpt_ir::PortDirection::Output,
@@ -352,8 +373,18 @@ mod tests {
         let mut m = Module::new("M");
         // net0 = const1 AND const1 -> folds to Buf(1)
         // net1 = net0 OR const0 -> after propagation, becomes Buf-eligible too
-        m.signals.push(Signal { name: "a".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "b".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
+        m.signals.push(Signal {
+            name: "a".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "b".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
         m.ports.push(tpt_ir::Port {
             name: "b".into(),
             direction: tpt_ir::PortDirection::Output,
@@ -375,7 +406,8 @@ mod tests {
         }));
         const_fold(&mut m);
         // net0's producer should be gone (fully propagated into net1's gate, unused elsewhere).
-        let net0_producers = m.body.iter().filter(|n| matches!(n, IrNode::Gate(g) if g.output == 0)).count();
+        let net0_producers =
+            m.body.iter().filter(|n| matches!(n, IrNode::Gate(g) if g.output == 0)).count();
         assert_eq!(net0_producers, 0);
         match &m.body[0] {
             IrNode::Gate(g) => assert_eq!(g.output, 1),

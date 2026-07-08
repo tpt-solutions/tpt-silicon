@@ -167,6 +167,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "byteorder"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b"
+
+[[package]]
 name = "cast"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -575,6 +581,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hash32"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "47d60b12902ba28e2730cd37e95b8c9223af2808df9e902d4df49588d1470606"
+dependencies = [
+ "byteorder",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -587,6 +602,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
 dependencies = [
  "foldhash",
+]
+
+[[package]]
+name = "heapless"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0bfb9eb618601c89945a70e254898da93b13be0388091d42117462b265bb3fad"
+dependencies = [
+ "hash32",
+ "stable_deref_trait",
 ]
 
 [[package]]
@@ -793,6 +818,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
+ "libm",
 ]
 
 [[package]]
@@ -953,6 +979,17 @@ dependencies = [
  "libc",
  "mach2",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rstar"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5912b862fa5ffb462607bfd1e35036c458c537921f508c8235a83d5f3987edfe"
+dependencies = [
+ "heapless",
+ "num-traits",
+ "smallvec",
 ]
 
 [[package]]
@@ -1282,6 +1319,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpt-drc"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "log",
+ "rstar",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tpt-ir",
+ "tpt-layout",
+ "tpt-pdk",
+]
+
+[[package]]
 name = "tpt-fmt"
 version = "0.1.0"
 dependencies = [
@@ -1296,6 +1348,17 @@ dependencies = [
  "bincode",
  "serde",
  "thiserror",
+]
+
+[[package]]
+name = "tpt-layout"
+version = "0.1.0"
+dependencies = [
+ "bincode",
+ "serde",
+ "thiserror",
+ "tpt-ir",
+ "tpt-pdk",
 ]
 
 [[package]]
@@ -1315,6 +1378,25 @@ dependencies = [
  "logos",
  "miette",
  "thiserror",
+]
+
+[[package]]
+name = "tpt-pdk"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "tpt-place"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "log",
+ "thiserror",
+ "tpt-ir",
+ "tpt-layout",
+ "tpt-pdk",
 ]
 
 [[package]]

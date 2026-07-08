@@ -85,9 +85,7 @@ fn run_check(file: &PathBuf) -> ExitCode {
 
 fn run_build(file: &PathBuf, backend: &str, output: Option<PathBuf>) -> ExitCode {
     if backend != "verilog" && backend != "tptir" {
-        eprintln!(
-            "error: unsupported backend `{backend}` (expected `verilog` or `tptir`)"
-        );
+        eprintln!("error: unsupported backend `{backend}` (expected `verilog` or `tptir`)");
         return ExitCode::FAILURE;
     }
     if let Some(dir) = file.parent() {

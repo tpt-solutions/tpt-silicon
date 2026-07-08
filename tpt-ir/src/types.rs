@@ -123,16 +123,36 @@ pub enum UnOp {
 pub enum Expr {
     Const(ConstValue),
     Ref(NetId),
-    Binary { op: BinOp, lhs: Box<Expr>, rhs: Box<Expr> },
-    Unary { op: UnOp, expr: Box<Expr> },
+    Binary {
+        op: BinOp,
+        lhs: Box<Expr>,
+        rhs: Box<Expr>,
+    },
+    Unary {
+        op: UnOp,
+        expr: Box<Expr>,
+    },
     /// Reinterpret/resize `expr` as `ty` (sign-extend, zero-extend, or truncate).
-    Cast { expr: Box<Expr>, ty: Ty },
-    Slice { base: Box<Expr>, hi: u32, lo: u32 },
+    Cast {
+        expr: Box<Expr>,
+        ty: Ty,
+    },
+    Slice {
+        base: Box<Expr>,
+        hi: u32,
+        lo: u32,
+    },
     /// A dynamically-indexed single bit/element, e.g. array or bit-select by
     /// a non-constant expression. `tpt-synth`'s elaboration pass lowers this
     /// to a `Mux` selecting among the statically-sliced alternatives.
-    Index { base: Box<Expr>, index: Box<Expr> },
+    Index {
+        base: Box<Expr>,
+        index: Box<Expr>,
+    },
     Concat(Vec<Expr>),
     /// Ternary-style select, lowered from `if`/`match`/`when` chains.
-    Cond { arms: Vec<(Expr, Expr)>, default: Box<Expr> },
+    Cond {
+        arms: Vec<(Expr, Expr)>,
+        default: Box<Expr>,
+    },
 }

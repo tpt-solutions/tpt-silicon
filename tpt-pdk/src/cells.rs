@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use serde::{Deserialize, Serialize};
 
 /// A rectangle in nanometer coordinates.
@@ -127,137 +129,139 @@ fn m1_pin(name: &str, dir: PinDirection, x0: i64, y0: i64, x1: i64, y1: i64) -> 
 }
 
 /// All 10 cells mapped by `tpt-synth/src/tech_map.rs`.
-pub static CELLS: &[CellDef] = &[
-    CellDef {
-        name: "sky130_fd_sc_hd__inv_1".into(),
-        width_nm: 480,
-        height_nm: SITE_HEIGHT_NM,
-        pins: vec![
-            m1_pin("A", PinDirection::Input, 120, 400, 360, 2320),
-            m1_pin("Y", PinDirection::Output, 120, 400, 360, 2320),
-        ],
-        power_pins: power_pins(480),
-        site: CellSite::Core,
-        timing: vec![],
-    },
-    CellDef {
-        name: "sky130_fd_sc_hd__buf_1".into(),
-        width_nm: 960,
-        height_nm: SITE_HEIGHT_NM,
-        pins: vec![
-            m1_pin("A", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("X", PinDirection::Output, 480, 400, 720, 2320),
-        ],
-        power_pins: power_pins(960),
-        site: CellSite::Core,
-        timing: vec![],
-    },
-    CellDef {
-        name: "sky130_fd_sc_hd__and2_1".into(),
-        width_nm: 960,
-        height_nm: SITE_HEIGHT_NM,
-        pins: vec![
-            m1_pin("A", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("B", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("X", PinDirection::Output, 480, 400, 720, 2320),
-        ],
-        power_pins: power_pins(960),
-        site: CellSite::Core,
-        timing: vec![],
-    },
-    CellDef {
-        name: "sky130_fd_sc_hd__or2_1".into(),
-        width_nm: 960,
-        height_nm: SITE_HEIGHT_NM,
-        pins: vec![
-            m1_pin("A", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("B", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("X", PinDirection::Output, 480, 400, 720, 2320),
-        ],
-        power_pins: power_pins(960),
-        site: CellSite::Core,
-        timing: vec![],
-    },
-    CellDef {
-        name: "sky130_fd_sc_hd__nand2_1".into(),
-        width_nm: 960,
-        height_nm: SITE_HEIGHT_NM,
-        pins: vec![
-            m1_pin("A", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("B", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("Y", PinDirection::Output, 480, 400, 720, 2320),
-        ],
-        power_pins: power_pins(960),
-        site: CellSite::Core,
-        timing: vec![],
-    },
-    CellDef {
-        name: "sky130_fd_sc_hd__nor2_1".into(),
-        width_nm: 960,
-        height_nm: SITE_HEIGHT_NM,
-        pins: vec![
-            m1_pin("A", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("B", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("Y", PinDirection::Output, 480, 400, 720, 2320),
-        ],
-        power_pins: power_pins(960),
-        site: CellSite::Core,
-        timing: vec![],
-    },
-    CellDef {
-        name: "sky130_fd_sc_hd__xor2_1".into(),
-        width_nm: 1440,
-        height_nm: SITE_HEIGHT_NM,
-        pins: vec![
-            m1_pin("A", PinDirection::Input, 360, 400, 600, 2320),
-            m1_pin("B", PinDirection::Input, 360, 400, 600, 2320),
-            m1_pin("X", PinDirection::Output, 840, 400, 1080, 2320),
-        ],
-        power_pins: power_pins(1440),
-        site: CellSite::Core,
-        timing: vec![],
-    },
-    CellDef {
-        name: "sky130_fd_sc_hd__xnor2_1".into(),
-        width_nm: 1440,
-        height_nm: SITE_HEIGHT_NM,
-        pins: vec![
-            m1_pin("A", PinDirection::Input, 360, 400, 600, 2320),
-            m1_pin("B", PinDirection::Input, 360, 400, 600, 2320),
-            m1_pin("X", PinDirection::Output, 840, 400, 1080, 2320),
-        ],
-        power_pins: power_pins(1440),
-        site: CellSite::Core,
-        timing: vec![],
-    },
-    CellDef {
-        name: "sky130_fd_sc_hd__mux2_1".into(),
-        width_nm: 1440,
-        height_nm: SITE_HEIGHT_NM,
-        pins: vec![
-            m1_pin("A0", PinDirection::Input, 360, 400, 600, 2320),
-            m1_pin("A1", PinDirection::Input, 360, 400, 600, 2320),
-            m1_pin("S", PinDirection::Input, 360, 400, 600, 2320),
-            m1_pin("X", PinDirection::Output, 840, 400, 1080, 2320),
-        ],
-        power_pins: power_pins(1440),
-        site: CellSite::Core,
-        timing: vec![],
-    },
-    CellDef {
-        name: "sky130_fd_sc_hd__dfxtp_1".into(),
-        width_nm: 960,
-        height_nm: SITE_HEIGHT_NM,
-        pins: vec![
-            m1_pin("D", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("CLK", PinDirection::Input, 240, 400, 480, 2320),
-            m1_pin("Q", PinDirection::Output, 480, 400, 720, 2320),
-        ],
-        power_pins: power_pins(960),
-        site: CellSite::Core,
-        timing: vec![],
-    },
-];
+pub static CELLS: LazyLock<Vec<CellDef>> = LazyLock::new(|| {
+    vec![
+        CellDef {
+            name: "sky130_fd_sc_hd__inv_1".into(),
+            width_nm: 480,
+            height_nm: SITE_HEIGHT_NM,
+            pins: vec![
+                m1_pin("A", PinDirection::Input, 120, 400, 360, 2320),
+                m1_pin("Y", PinDirection::Output, 120, 400, 360, 2320),
+            ],
+            power_pins: power_pins(480),
+            site: CellSite::Core,
+            timing: vec![],
+        },
+        CellDef {
+            name: "sky130_fd_sc_hd__buf_1".into(),
+            width_nm: 960,
+            height_nm: SITE_HEIGHT_NM,
+            pins: vec![
+                m1_pin("A", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("X", PinDirection::Output, 480, 400, 720, 2320),
+            ],
+            power_pins: power_pins(960),
+            site: CellSite::Core,
+            timing: vec![],
+        },
+        CellDef {
+            name: "sky130_fd_sc_hd__and2_1".into(),
+            width_nm: 960,
+            height_nm: SITE_HEIGHT_NM,
+            pins: vec![
+                m1_pin("A", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("B", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("X", PinDirection::Output, 480, 400, 720, 2320),
+            ],
+            power_pins: power_pins(960),
+            site: CellSite::Core,
+            timing: vec![],
+        },
+        CellDef {
+            name: "sky130_fd_sc_hd__or2_1".into(),
+            width_nm: 960,
+            height_nm: SITE_HEIGHT_NM,
+            pins: vec![
+                m1_pin("A", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("B", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("X", PinDirection::Output, 480, 400, 720, 2320),
+            ],
+            power_pins: power_pins(960),
+            site: CellSite::Core,
+            timing: vec![],
+        },
+        CellDef {
+            name: "sky130_fd_sc_hd__nand2_1".into(),
+            width_nm: 960,
+            height_nm: SITE_HEIGHT_NM,
+            pins: vec![
+                m1_pin("A", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("B", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("Y", PinDirection::Output, 480, 400, 720, 2320),
+            ],
+            power_pins: power_pins(960),
+            site: CellSite::Core,
+            timing: vec![],
+        },
+        CellDef {
+            name: "sky130_fd_sc_hd__nor2_1".into(),
+            width_nm: 960,
+            height_nm: SITE_HEIGHT_NM,
+            pins: vec![
+                m1_pin("A", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("B", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("Y", PinDirection::Output, 480, 400, 720, 2320),
+            ],
+            power_pins: power_pins(960),
+            site: CellSite::Core,
+            timing: vec![],
+        },
+        CellDef {
+            name: "sky130_fd_sc_hd__xor2_1".into(),
+            width_nm: 1440,
+            height_nm: SITE_HEIGHT_NM,
+            pins: vec![
+                m1_pin("A", PinDirection::Input, 360, 400, 600, 2320),
+                m1_pin("B", PinDirection::Input, 360, 400, 600, 2320),
+                m1_pin("X", PinDirection::Output, 840, 400, 1080, 2320),
+            ],
+            power_pins: power_pins(1440),
+            site: CellSite::Core,
+            timing: vec![],
+        },
+        CellDef {
+            name: "sky130_fd_sc_hd__xnor2_1".into(),
+            width_nm: 1440,
+            height_nm: SITE_HEIGHT_NM,
+            pins: vec![
+                m1_pin("A", PinDirection::Input, 360, 400, 600, 2320),
+                m1_pin("B", PinDirection::Input, 360, 400, 600, 2320),
+                m1_pin("X", PinDirection::Output, 840, 400, 1080, 2320),
+            ],
+            power_pins: power_pins(1440),
+            site: CellSite::Core,
+            timing: vec![],
+        },
+        CellDef {
+            name: "sky130_fd_sc_hd__mux2_1".into(),
+            width_nm: 1440,
+            height_nm: SITE_HEIGHT_NM,
+            pins: vec![
+                m1_pin("A0", PinDirection::Input, 360, 400, 600, 2320),
+                m1_pin("A1", PinDirection::Input, 360, 400, 600, 2320),
+                m1_pin("S", PinDirection::Input, 360, 400, 600, 2320),
+                m1_pin("X", PinDirection::Output, 840, 400, 1080, 2320),
+            ],
+            power_pins: power_pins(1440),
+            site: CellSite::Core,
+            timing: vec![],
+        },
+        CellDef {
+            name: "sky130_fd_sc_hd__dfxtp_1".into(),
+            width_nm: 960,
+            height_nm: SITE_HEIGHT_NM,
+            pins: vec![
+                m1_pin("D", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("CLK", PinDirection::Input, 240, 400, 480, 2320),
+                m1_pin("Q", PinDirection::Output, 480, 400, 720, 2320),
+            ],
+            power_pins: power_pins(960),
+            site: CellSite::Core,
+            timing: vec![],
+        },
+    ]
+});
 
 #[cfg(test)]
 mod tests {
@@ -265,7 +269,7 @@ mod tests {
 
     #[test]
     fn all_cells_have_correct_height() {
-        for cell in CELLS {
+        for cell in CELLS.iter() {
             assert_eq!(cell.height_nm, SITE_HEIGHT_NM, "{} has wrong height", cell.name);
         }
     }
@@ -299,7 +303,7 @@ mod tests {
 
     #[test]
     fn all_cells_have_four_power_pins() {
-        for cell in CELLS {
+        for cell in CELLS.iter() {
             assert_eq!(cell.power_pins.len(), 4, "{} should have 4 power pins", cell.name);
             let names: Vec<_> = cell.power_pins.iter().map(|p| p.name.as_str()).collect();
             assert!(names.contains(&"VDD"), "{} missing VDD", cell.name);

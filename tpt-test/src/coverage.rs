@@ -66,7 +66,11 @@ impl ToggleCoverage {
                     }
                 }
             }
-            per_signal.push(SignalCoverage { name: name.clone(), total_bits: sig_total, covered_bits: sig_covered });
+            per_signal.push(SignalCoverage {
+                name: name.clone(),
+                total_bits: sig_total,
+                covered_bits: sig_covered,
+            });
         }
         CoverageReport { total_bits, covered_bits, per_signal }
     }
@@ -102,7 +106,12 @@ mod tests {
     #[test]
     fn reports_full_coverage_after_seeing_both_values() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "a".into(), kind: SignalKind::Wire, ty: Ty::bit(), init: None });
+        m.signals.push(Signal {
+            name: "a".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
         let mut cov = ToggleCoverage::new(&m);
 
         let mut s0 = HashMap::new();
@@ -122,7 +131,12 @@ mod tests {
     #[test]
     fn unknown_bits_do_not_count_as_toggled() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "a".into(), kind: SignalKind::Wire, ty: Ty::bit(), init: None });
+        m.signals.push(Signal {
+            name: "a".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
         let mut cov = ToggleCoverage::new(&m);
         let mut s = HashMap::new();
         s.insert(0u32, Value::x(1));

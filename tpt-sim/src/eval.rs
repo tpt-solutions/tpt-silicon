@@ -3,7 +3,12 @@
 use crate::value::{mask, Value};
 use tpt_ir::{ArithOp, CompareOp, GateOp};
 
-fn bitwise(a: &Value, b: &Value, width: u32, f: impl Fn(bool, bool, bool, bool) -> (bool, bool)) -> Value {
+fn bitwise(
+    a: &Value,
+    b: &Value,
+    width: u32,
+    f: impl Fn(bool, bool, bool, bool) -> (bool, bool),
+) -> Value {
     let a = a.resize(width);
     let b = b.resize(width);
     let mut bits = 0u128;
@@ -42,13 +47,20 @@ pub fn eval_gate(op: GateOp, inputs: &[Value], width: u32) -> Value {
                 (av || bv, false)
             }
         }),
-        (GateOp::Xor, [a, b]) => bitwise(a, b, width, |av, au, bv, bu| {
-            if au || bu {
-                (false, true)
-            } else {
-                (av ^ bv, false)
-            }
-        }),
+        (GateOp::Xor, [a, b]) => {
+            bitwise(
+                a,
+                b,
+                width,
+                |av, au, bv, bu| {
+                    if au || bu {
+                        (false, true)
+                    } else {
+                        (av ^ bv, false)
+                    }
+                },
+            )
+        }
         (GateOp::Nand, [a, b]) => {
             let r = eval_gate(GateOp::And, &[*a, *b], width);
             eval_gate(GateOp::Not, &[r], width)

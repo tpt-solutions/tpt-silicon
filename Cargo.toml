@@ -16,7 +16,12 @@ members = [
     "tpt-sim",
     "tpt-test",
     "tpt-wave",
+    "tpt-pdk",
+    "tpt-layout",
+    "tpt-place",
+    "tpt-drc",
     "benches",
+    "tpt-app",
 ]
 
 [workspace.package]

@@ -63,8 +63,14 @@ impl Module {
     /// `tpt-synth` and `tpt-sim` use this to skip reprocessing modules that
     /// haven't structurally changed between incremental runs.
     pub fn content_hash(&self) -> u64 {
-        let bytes = bincode::serialize(&(&self.name, &self.generics, &self.ports, &self.signals, &self.body))
-            .expect("Module fields are always serializable");
+        let bytes = bincode::serialize(&(
+            &self.name,
+            &self.generics,
+            &self.ports,
+            &self.signals,
+            &self.body,
+        ))
+        .expect("Module fields are always serializable");
         crate::hash::fnv1a(&bytes)
     }
 }

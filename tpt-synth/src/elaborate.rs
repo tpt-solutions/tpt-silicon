@@ -15,7 +15,10 @@ use tpt_ir::{
 };
 
 pub fn elaborate(program: &Program) -> Program {
-    Program { modules: program.modules.iter().map(elaborate_module).collect(), top: program.top.clone() }
+    Program {
+        modules: program.modules.iter().map(elaborate_module).collect(),
+        top: program.top.clone(),
+    }
 }
 
 struct Builder<'a> {
@@ -29,7 +32,7 @@ impl Builder<'_> {
         let id = self.signals.len() as NetId;
         let name = format!("__t{}", self.counter);
         self.counter += 1;
-        self.signals.push(Signal { name, kind: SignalKind::Wire, ty , init: None });
+        self.signals.push(Signal { name, kind: SignalKind::Wire, ty, init: None });
         id
     }
 }
@@ -45,7 +48,11 @@ fn elaborate_module(m: &Module) -> Module {
             IrNode::Instance(inst) => builder.body.push(IrNode::Instance(inst.clone())),
             IrNode::Assign(a) => {
                 let value = flatten_expr(&a.value, &mut builder, m);
-                builder.body.push(IrNode::Gate(Gate { op: GateOp::Buf, output: a.target, inputs: vec![value] }));
+                builder.body.push(IrNode::Gate(Gate {
+                    op: GateOp::Buf,
+                    output: a.target,
+                    inputs: vec![value],
+                }));
             }
             IrNode::Always(a) => elaborate_always(a, &mut builder, m),
             // Already-structural nodes are left as-is, so re-running
@@ -169,7 +176,14 @@ fn infer_width(e: &Expr, m: &Module) -> u32 {
         Expr::Const(c) => c.ty.width,
         Expr::Ref(id) => m.signals[*id as usize].ty.width,
         Expr::Binary { op, lhs, rhs } => match op {
-            BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge | BinOp::LogAnd | BinOp::LogOr => 1,
+            BinOp::Eq
+            | BinOp::Ne
+            | BinOp::Lt
+            | BinOp::Gt
+            | BinOp::Le
+            | BinOp::Ge
+            | BinOp::LogAnd
+            | BinOp::LogOr => 1,
             _ => infer_width(lhs, m).max(infer_width(rhs, m)),
         },
         Expr::Unary { op, expr } => match op {
@@ -210,7 +224,14 @@ fn flatten_expr(e: &Expr, b: &mut Builder, m: &Module) -> NetRef {
             let lw = infer_width(lhs, m);
             let rw = infer_width(rhs, m);
             let out_width = match op {
-                BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge | BinOp::LogAnd | BinOp::LogOr => 1,
+                BinOp::Eq
+                | BinOp::Ne
+                | BinOp::Lt
+                | BinOp::Gt
+                | BinOp::Le
+                | BinOp::Ge
+                | BinOp::LogAnd
+                | BinOp::LogOr => 1,
                 _ => lw.max(rw),
             };
             let out = b.fresh_net(Ty::uint(out_width));
@@ -221,20 +242,66 @@ fn flatten_expr(e: &Expr, b: &mut Builder, m: &Module) -> NetRef {
                 BinOp::BitOr | BinOp::LogOr => {
                     IrNode::Gate(Gate { op: GateOp::Or, output: out, inputs: vec![lref, rref] })
                 }
-                BinOp::BitXor => IrNode::Gate(Gate { op: GateOp::Xor, output: out, inputs: vec![lref, rref] }),
-                BinOp::Add => IrNode::Arith(Arith { op: ArithOp::Add, output: out, lhs: lref, rhs: rref }),
-                BinOp::Sub => IrNode::Arith(Arith { op: ArithOp::Sub, output: out, lhs: lref, rhs: rref }),
-                BinOp::Mul => IrNode::Arith(Arith { op: ArithOp::Mul, output: out, lhs: lref, rhs: rref }),
-                BinOp::Div => IrNode::Arith(Arith { op: ArithOp::Div, output: out, lhs: lref, rhs: rref }),
-                BinOp::Rem => IrNode::Arith(Arith { op: ArithOp::Rem, output: out, lhs: lref, rhs: rref }),
-                BinOp::Shl => IrNode::Arith(Arith { op: ArithOp::Shl, output: out, lhs: lref, rhs: rref }),
-                BinOp::Shr => IrNode::Arith(Arith { op: ArithOp::Shr, output: out, lhs: lref, rhs: rref }),
-                BinOp::Eq => IrNode::Compare(Compare { op: CompareOp::Eq, output: out, lhs: lref, rhs: rref }),
-                BinOp::Ne => IrNode::Compare(Compare { op: CompareOp::Ne, output: out, lhs: lref, rhs: rref }),
-                BinOp::Lt => IrNode::Compare(Compare { op: CompareOp::Lt, output: out, lhs: lref, rhs: rref }),
-                BinOp::Gt => IrNode::Compare(Compare { op: CompareOp::Gt, output: out, lhs: lref, rhs: rref }),
-                BinOp::Le => IrNode::Compare(Compare { op: CompareOp::Le, output: out, lhs: lref, rhs: rref }),
-                BinOp::Ge => IrNode::Compare(Compare { op: CompareOp::Ge, output: out, lhs: lref, rhs: rref }),
+                BinOp::BitXor => {
+                    IrNode::Gate(Gate { op: GateOp::Xor, output: out, inputs: vec![lref, rref] })
+                }
+                BinOp::Add => {
+                    IrNode::Arith(Arith { op: ArithOp::Add, output: out, lhs: lref, rhs: rref })
+                }
+                BinOp::Sub => {
+                    IrNode::Arith(Arith { op: ArithOp::Sub, output: out, lhs: lref, rhs: rref })
+                }
+                BinOp::Mul => {
+                    IrNode::Arith(Arith { op: ArithOp::Mul, output: out, lhs: lref, rhs: rref })
+                }
+                BinOp::Div => {
+                    IrNode::Arith(Arith { op: ArithOp::Div, output: out, lhs: lref, rhs: rref })
+                }
+                BinOp::Rem => {
+                    IrNode::Arith(Arith { op: ArithOp::Rem, output: out, lhs: lref, rhs: rref })
+                }
+                BinOp::Shl => {
+                    IrNode::Arith(Arith { op: ArithOp::Shl, output: out, lhs: lref, rhs: rref })
+                }
+                BinOp::Shr => {
+                    IrNode::Arith(Arith { op: ArithOp::Shr, output: out, lhs: lref, rhs: rref })
+                }
+                BinOp::Eq => IrNode::Compare(Compare {
+                    op: CompareOp::Eq,
+                    output: out,
+                    lhs: lref,
+                    rhs: rref,
+                }),
+                BinOp::Ne => IrNode::Compare(Compare {
+                    op: CompareOp::Ne,
+                    output: out,
+                    lhs: lref,
+                    rhs: rref,
+                }),
+                BinOp::Lt => IrNode::Compare(Compare {
+                    op: CompareOp::Lt,
+                    output: out,
+                    lhs: lref,
+                    rhs: rref,
+                }),
+                BinOp::Gt => IrNode::Compare(Compare {
+                    op: CompareOp::Gt,
+                    output: out,
+                    lhs: lref,
+                    rhs: rref,
+                }),
+                BinOp::Le => IrNode::Compare(Compare {
+                    op: CompareOp::Le,
+                    output: out,
+                    lhs: lref,
+                    rhs: rref,
+                }),
+                BinOp::Ge => IrNode::Compare(Compare {
+                    op: CompareOp::Ge,
+                    output: out,
+                    lhs: lref,
+                    rhs: rref,
+                }),
             };
             b.body.push(node);
             NetRef::Net(out)
@@ -245,18 +312,31 @@ fn flatten_expr(e: &Expr, b: &mut Builder, m: &Module) -> NetRef {
             match op {
                 UnOp::LogNot => {
                     let out = b.fresh_net(Ty::bit());
-                    b.body.push(IrNode::Gate(Gate { op: GateOp::Not, output: out, inputs: vec![inner] }));
+                    b.body.push(IrNode::Gate(Gate {
+                        op: GateOp::Not,
+                        output: out,
+                        inputs: vec![inner],
+                    }));
                     NetRef::Net(out)
                 }
                 UnOp::BitNot => {
                     let out = b.fresh_net(Ty::uint(w));
-                    b.body.push(IrNode::Gate(Gate { op: GateOp::Not, output: out, inputs: vec![inner] }));
+                    b.body.push(IrNode::Gate(Gate {
+                        op: GateOp::Not,
+                        output: out,
+                        inputs: vec![inner],
+                    }));
                     NetRef::Net(out)
                 }
                 UnOp::Neg => {
                     let out = b.fresh_net(Ty::uint(w));
                     let zero = NetRef::Const(ConstValue { value: 0, ty: Ty::uint(w) });
-                    b.body.push(IrNode::Arith(Arith { op: ArithOp::Sub, output: out, lhs: zero, rhs: inner }));
+                    b.body.push(IrNode::Arith(Arith {
+                        op: ArithOp::Sub,
+                        output: out,
+                        lhs: zero,
+                        rhs: inner,
+                    }));
                     NetRef::Net(out)
                 }
             }
@@ -275,12 +355,15 @@ fn flatten_expr(e: &Expr, b: &mut Builder, m: &Module) -> NetRef {
             let idx_ref = flatten_expr(index, b, m);
             let w = infer_width(base, m);
             let out = b.fresh_net(Ty::bit());
-            let inputs: Vec<NetRef> =
-                (0..w).map(|bit| NetRef::Slice { base: Box::new(base_ref.clone()), hi: bit, lo: bit }).collect();
+            let inputs: Vec<NetRef> = (0..w)
+                .map(|bit| NetRef::Slice { base: Box::new(base_ref.clone()), hi: bit, lo: bit })
+                .collect();
             b.body.push(IrNode::Mux(Mux { output: out, sel: idx_ref, inputs }));
             NetRef::Net(out)
         }
-        Expr::Concat(items) => NetRef::Concat(items.iter().map(|e| flatten_expr(e, b, m)).collect()),
+        Expr::Concat(items) => {
+            NetRef::Concat(items.iter().map(|e| flatten_expr(e, b, m)).collect())
+        }
         Expr::Cond { arms, default } => {
             let mut acc = flatten_expr(default, b, m);
             for (cond, val) in arms.iter().rev() {
@@ -288,7 +371,11 @@ fn flatten_expr(e: &Expr, b: &mut Builder, m: &Module) -> NetRef {
                 let val_ref = flatten_expr(val, b, m);
                 let w = infer_width(val, m);
                 let out = b.fresh_net(Ty::uint(w));
-                b.body.push(IrNode::Mux(Mux { output: out, sel: cond_ref, inputs: vec![acc, val_ref] }));
+                b.body.push(IrNode::Mux(Mux {
+                    output: out,
+                    sel: cond_ref,
+                    inputs: vec![acc, val_ref],
+                }));
                 acc = NetRef::Net(out);
             }
             acc
@@ -308,20 +395,63 @@ mod tests {
         let rst = 1;
         let d = 2;
         let q = 3;
-        m.signals.push(Signal { name: "clk".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "rst".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "d".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "q".into(), kind: SignalKind::Reg, ty: Ty::bit() , init: None });
-        m.ports.push(Port { name: "clk".into(), direction: PortDirection::Input, ty: Ty::bit(), net: clk });
-        m.ports.push(Port { name: "rst".into(), direction: PortDirection::Input, ty: Ty::bit(), net: rst });
-        m.ports.push(Port { name: "d".into(), direction: PortDirection::Input, ty: Ty::bit(), net: d });
-        m.ports.push(Port { name: "q".into(), direction: PortDirection::Output, ty: Ty::bit(), net: q });
+        m.signals.push(Signal {
+            name: "clk".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "rst".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "d".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "q".into(),
+            kind: SignalKind::Reg,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.ports.push(Port {
+            name: "clk".into(),
+            direction: PortDirection::Input,
+            ty: Ty::bit(),
+            net: clk,
+        });
+        m.ports.push(Port {
+            name: "rst".into(),
+            direction: PortDirection::Input,
+            ty: Ty::bit(),
+            net: rst,
+        });
+        m.ports.push(Port {
+            name: "d".into(),
+            direction: PortDirection::Input,
+            ty: Ty::bit(),
+            net: d,
+        });
+        m.ports.push(Port {
+            name: "q".into(),
+            direction: PortDirection::Output,
+            ty: Ty::bit(),
+            net: q,
+        });
         m.body.push(IrNode::Always(Always {
             clock: clk,
             edge: Edge::Rising,
             body: vec![Stmt::If {
                 cond: Expr::Ref(rst),
-                then_branch: vec![Stmt::Assign { target: q, value: Expr::Const(ConstValue { value: 0, ty: Ty::bit() }) }],
+                then_branch: vec![Stmt::Assign {
+                    target: q,
+                    value: Expr::Const(ConstValue { value: 0, ty: Ty::bit() }),
+                }],
                 else_branch: vec![Stmt::Assign { target: q, value: Expr::Ref(d) }],
             }],
         }));
@@ -333,7 +463,14 @@ mod tests {
         let program = Program { modules: vec![dff_with_reset()], top: None };
         let out = elaborate(&program);
         let m = &out.modules[0];
-        let regs: Vec<_> = m.body.iter().filter_map(|n| match n { IrNode::Register(r) => Some(r), _ => None }).collect();
+        let regs: Vec<_> = m
+            .body
+            .iter()
+            .filter_map(|n| match n {
+                IrNode::Register(r) => Some(r),
+                _ => None,
+            })
+            .collect();
         assert_eq!(regs.len(), 1);
         assert_eq!(regs[0].output, 3);
         // data should reference a freshly created mux net, not d or const directly.
@@ -350,10 +487,30 @@ mod tests {
         let en = 1;
         let d = 2;
         let q = 3;
-        m.signals.push(Signal { name: "clk".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "en".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "d".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "q".into(), kind: SignalKind::Reg, ty: Ty::bit() , init: None });
+        m.signals.push(Signal {
+            name: "clk".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "en".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "d".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "q".into(),
+            kind: SignalKind::Reg,
+            ty: Ty::bit(),
+            init: None,
+        });
         m.body.push(IrNode::Always(Always {
             clock: clk,
             edge: Edge::Rising,
@@ -366,7 +523,14 @@ mod tests {
         let program = Program { modules: vec![m], top: None };
         let out = elaborate(&program);
         let out_m = &out.modules[0];
-        let mux = out_m.body.iter().find_map(|n| match n { IrNode::Mux(mx) => Some(mx), _ => None }).unwrap();
+        let mux = out_m
+            .body
+            .iter()
+            .find_map(|n| match n {
+                IrNode::Mux(mx) => Some(mx),
+                _ => None,
+            })
+            .unwrap();
         // inputs[0] (else/false path) should fall back to holding q itself.
         assert_eq!(mux.inputs[0], NetRef::Net(q));
         assert_eq!(mux.inputs[1], NetRef::Net(d));

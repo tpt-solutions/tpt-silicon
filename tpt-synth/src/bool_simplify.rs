@@ -58,7 +58,11 @@ fn simplify_gate(g: &Gate, producer: &HashMap<NetId, Gate>, module: &Module) -> 
         (GateOp::Not, [NetRef::Net(id)]) => {
             let inner = producer.get(id)?;
             if inner.op == GateOp::Not && inner.inputs.len() == 1 {
-                Some(Gate { op: GateOp::Buf, output: g.output, inputs: vec![inner.inputs[0].clone()] })
+                Some(Gate {
+                    op: GateOp::Buf,
+                    output: g.output,
+                    inputs: vec![inner.inputs[0].clone()],
+                })
             } else {
                 None
             }
@@ -67,7 +71,10 @@ fn simplify_gate(g: &Gate, producer: &HashMap<NetId, Gate>, module: &Module) -> 
             GateOp::Xor => Gate {
                 op: GateOp::Buf,
                 output: g.output,
-                inputs: vec![NetRef::Const(ConstValue { value: 0, ty: module.signals[g.output as usize].ty })],
+                inputs: vec![NetRef::Const(ConstValue {
+                    value: 0,
+                    ty: module.signals[g.output as usize].ty,
+                })],
             },
             _ => Gate { op: GateOp::Buf, output: g.output, inputs: vec![a.clone()] },
         }),
@@ -123,11 +130,34 @@ mod tests {
     #[test]
     fn eliminates_double_negation() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "a".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "n1".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "n2".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.body.push(IrNode::Gate(Gate { op: GateOp::Not, output: 1, inputs: vec![NetRef::Net(0)] }));
-        m.body.push(IrNode::Gate(Gate { op: GateOp::Not, output: 2, inputs: vec![NetRef::Net(1)] }));
+        m.signals.push(Signal {
+            name: "a".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "n1".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "n2".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.body.push(IrNode::Gate(Gate {
+            op: GateOp::Not,
+            output: 1,
+            inputs: vec![NetRef::Net(0)],
+        }));
+        m.body.push(IrNode::Gate(Gate {
+            op: GateOp::Not,
+            output: 2,
+            inputs: vec![NetRef::Net(1)],
+        }));
         bool_simplify(&mut m);
         match &m.body[1] {
             IrNode::Gate(g) => {
@@ -141,12 +171,25 @@ mod tests {
     #[test]
     fn simplifies_and_with_all_ones_constant() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "a".into(), kind: SignalKind::Wire, ty: Ty::uint(8) , init: None });
-        m.signals.push(Signal { name: "o".into(), kind: SignalKind::Wire, ty: Ty::uint(8) , init: None });
+        m.signals.push(Signal {
+            name: "a".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::uint(8),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "o".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::uint(8),
+            init: None,
+        });
         m.body.push(IrNode::Gate(Gate {
             op: GateOp::And,
             output: 1,
-            inputs: vec![NetRef::Net(0), NetRef::Const(ConstValue { value: 0xff, ty: Ty::uint(8) })],
+            inputs: vec![
+                NetRef::Net(0),
+                NetRef::Const(ConstValue { value: 0xff, ty: Ty::uint(8) }),
+            ],
         }));
         bool_simplify(&mut m);
         match &m.body[0] {
@@ -161,9 +204,23 @@ mod tests {
     #[test]
     fn simplifies_xor_of_identical_operands_to_zero() {
         let mut m = Module::new("M");
-        m.signals.push(Signal { name: "a".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.signals.push(Signal { name: "o".into(), kind: SignalKind::Wire, ty: Ty::bit() , init: None });
-        m.body.push(IrNode::Gate(Gate { op: GateOp::Xor, output: 1, inputs: vec![NetRef::Net(0), NetRef::Net(0)] }));
+        m.signals.push(Signal {
+            name: "a".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.signals.push(Signal {
+            name: "o".into(),
+            kind: SignalKind::Wire,
+            ty: Ty::bit(),
+            init: None,
+        });
+        m.body.push(IrNode::Gate(Gate {
+            op: GateOp::Xor,
+            output: 1,
+            inputs: vec![NetRef::Net(0), NetRef::Net(0)],
+        }));
         bool_simplify(&mut m);
         match &m.body[0] {
             IrNode::Gate(g) => {

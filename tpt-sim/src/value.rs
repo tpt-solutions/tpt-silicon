@@ -50,7 +50,12 @@ impl Value {
 
     pub fn slice(&self, hi: u32, lo: u32) -> Value {
         let w = hi - lo + 1;
-        Value { width: w, bits: (self.bits >> lo) & mask(w), unknown: (self.unknown >> lo) & mask(w), hiz: (self.hiz >> lo) & mask(w) }
+        Value {
+            width: w,
+            bits: (self.bits >> lo) & mask(w),
+            unknown: (self.unknown >> lo) & mask(w),
+            hiz: (self.hiz >> lo) & mask(w),
+        }
     }
 
     /// `items` ordered MSB-first, matching `NetRef::Concat`/Verilog `{a, b}` order.
