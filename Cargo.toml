@@ -6,6 +6,9 @@ members = [
     "silica-ir",
     "silica-verilog",
     "silica-cli",
+    "silica-fmt",
+    "silica-lint",
+    "silica-ls",
     "tpt-parse",
     "tpt-lint",
     "tpt-fmt",
@@ -20,6 +23,7 @@ members = [
     "tpt-layout",
     "tpt-place",
     "tpt-drc",
+    "tpt-pkg",
     "benches",
     "tpt-app",
 ]
@@ -29,6 +33,36 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 repository = "https://github.com/TODO/tpt-silicon"
+
+[workspace.dependencies]
+silica-parse = { path = "silica-parse" }
+silica-typecheck = { path = "silica-typecheck" }
+silica-ir = { path = "silica-ir" }
+silica-verilog = { path = "silica-verilog" }
+silica-tptir = { path = "silica-tptir" }
+silica-fmt = { path = "silica-fmt" }
+silica-lint = { path = "silica-lint" }
+tpt-parse = { path = "tpt-parse" }
+tpt-ir = { path = "tpt-ir" }
+tpt-lint = { path = "tpt-lint" }
+tpt-fmt = { path = "tpt-fmt" }
+tpt-doc = { path = "tpt-doc" }
+tpt-synth = { path = "tpt-synth" }
+tpt-sim = { path = "tpt-sim" }
+tpt-test = { path = "tpt-test" }
+tpt-pdk = { path = "tpt-pdk" }
+tpt-layout = { path = "tpt-layout" }
+tpt-place = { path = "tpt-place" }
+tpt-drc = { path = "tpt-drc" }
+tpt-pkg = { path = "tpt-pkg" }
+
+# External dependencies
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+logos = "0.14"
+thiserror = "1.0"
+toml = "0.8"
 
 [workspace.lints.clippy]
 all = "warn"

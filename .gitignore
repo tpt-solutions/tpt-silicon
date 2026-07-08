@@ -7,3 +7,8 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Node (tpt-app/ui)
+node_modules/
+dist/
+*.tsbuildinfo

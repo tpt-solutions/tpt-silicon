@@ -21,4 +21,11 @@ export default defineConfig(async () => ({
       ignored: ["**/src-tauri/**"],
     },
   },
+  optimizeDeps: {
+    include: ["monaco-editor"],
+  },
+  build: {
+    target: "esnext",
+    minify: "esbuild",
+  },
 }));

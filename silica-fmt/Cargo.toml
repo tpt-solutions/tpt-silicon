@@ -1,0 +1,18 @@
+[package]
+name = "silica-fmt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pretty-printer for Silica source files with configurable style"
+
+[[bin]]
+name = "silica-fmt"
+path = "src/main.rs"
+
+[dependencies]
+silica-parse = { workspace = true }
+clap = { workspace = true }
+
+[lints]
+workspace = true

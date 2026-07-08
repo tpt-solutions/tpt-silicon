@@ -9,4 +9,77 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #181825;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #45475a;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #585b70;
+}
+
+/* Monaco editor overrides */
+.monaco-editor {
+  border-radius: 0;
+}
+
+.monaco-editor .margin {
+  background: #1e1e2e !important;
+}
+
+/* Panel transitions */
+.panel-resize {
+  transition: width 0.15s ease-out, height 0.15s ease-out;
+}
+
+/* Terminal-like output */
+.font-mono {
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+}
+
+/* Status indicators */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status-dot.running {
+  background: #f9e2af;
+  animation: pulse 1.5s infinite;
+}
+
+.status-dot.success {
+  background: #a6e3a1;
+}
+
+.status-dot.failed {
+  background: #f38ba8;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Tree view styles */
+.tree-item:hover {
+  background: #313244;
+}
+
+.tree-item.selected {
+  background: #45475a;
 }

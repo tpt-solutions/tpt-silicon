@@ -9,9 +9,16 @@
     "fs:allow-write-file",
     "fs:allow-exists",
     "fs:allow-read-dir",
+    "fs:allow-mkdir",
+    "fs:allow-remove",
+    "fs:allow-rename",
     "dialog:default",
     "dialog:allow-open",
     "dialog:allow-save",
-    "shell:default"
+    "dialog:allow-message",
+    "dialog:allow-ask",
+    "shell:default",
+    "shell:allow-open",
+    "shell:allow-execute"
   ]
 }

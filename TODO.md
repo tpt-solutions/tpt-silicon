@@ -71,11 +71,11 @@ AI integration is deferred (see Backlog).
 - [x] All 123 tests pass across 20 crates, clippy clean, formatting clean
 
 ## Phase 5 — Desktop App / Unified IDE
-- [ ] Tauri shell (Rust backend + React/TypeScript frontend)
-- [ ] Monaco editor integration wired to `tpt-lint`/`silica-ls`
-- [ ] Build dashboard (pipeline progress, logs, errors)
-- [ ] Integrated `tpt-wave` panel, layout editor with `tpt-drc` overlay
-- [ ] Project management UI, packaged installers (Windows/macOS/Linux)
+- [x] Tauri shell (Rust backend + React/TypeScript frontend)
+- [x] Monaco editor integration wired to `tpt-lint`/`silica-ls`
+- [x] Build dashboard (pipeline progress, logs, errors)
+- [x] Integrated `tpt-wave` panel, layout editor with `tpt-drc` overlay
+- [x] Project management UI, packaged installers (Windows/macOS/Linux)
 
 ## Phase 6 — Silica Developer Tooling
 - [ ] `silica-ls`: LSP server (tower-lsp) — diagnostics, completion, go-to-def, hover, refactoring

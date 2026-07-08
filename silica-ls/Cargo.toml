@@ -1,0 +1,25 @@
+[package]
+name = "silica-ls"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "LSP server for Silica source files (diagnostics, completion, go-to-def, hover, refactoring)"
+
+[[bin]]
+name = "silica-ls"
+path = "src/main.rs"
+
+[dependencies]
+silica-parse = { workspace = true }
+silica-lint = { workspace = true }
+silica-fmt = { workspace = true }
+tokio = { version = "1", features = ["full"] }
+tower-lsp = { version = "0.20" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+ropey = "1"
+dashmap = "5"
+
+[lints]
+workspace = true
