@@ -17,6 +17,33 @@ tauri-plugin-shell = "2"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 dirs = "5.0"
+bincode = "1"
+
+# Workspace crate dependencies — in-process toolchain
+silica-parse = { path = "../../silica-parse" }
+silica-typecheck = { path = "../../silica-typecheck" }
+silica-ir = { path = "../../silica-ir" }
+silica-verilog = { path = "../../silica-verilog" }
+silica-tptir = { path = "../../silica-tptir" }
+silica-lint = { path = "../../silica-lint" }
+silica-fmt = { path = "../../silica-fmt" }
+tpt-parse = { path = "../../tpt-parse" }
+tpt-lint = { path = "../../tpt-lint" }
+tpt-ir = { path = "../../tpt-ir" }
+tpt-synth = { path = "../../tpt-synth" }
+tpt-sim = { path = "../../tpt-sim" }
+tpt-place = { path = "../../tpt-place" }
+tpt-drc = { path = "../../tpt-drc" }
+tpt-pdk = { path = "../../tpt-pdk" }
+tpt-layout = { path = "../../tpt-layout" }
+
+# LSP integration
+tower-lsp = "0.20"
+tokio = { version = "1", features = ["rt-multi-thread", "io-util", "macros", "sync", "time"] }
+dashmap = "5"
+ropey = "1"
+tower = "0.4"
+futures = "0.3"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

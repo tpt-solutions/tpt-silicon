@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use tauri::command;
+use tpt_pdk::Pdk;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct LayoutCell {
@@ -41,139 +42,116 @@ pub struct LayoutInfo {
     pub height: f64,
 }
 
+/// Save a `tpt_layout::Layout` to a bincode file.
+pub fn save_layout(layout: &tpt_layout::Layout, path: &str) -> Result<(), String> {
+    let bytes = bincode::serialize(layout).map_err(|e| e.to_string())?;
+    std::fs::write(path, bytes).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Load a `tpt_layout::Layout` from a bincode file.
+pub fn load_layout_file(path: &str) -> Result<tpt_layout::Layout, String> {
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    bincode::deserialize(&bytes).map_err(|e| format!("Failed to deserialize layout: {}", e))
+}
+
 #[command]
 pub fn load_layout(layout_file: String) -> Result<LayoutInfo, String> {
-    let content = std::fs::read_to_string(&layout_file).map_err(|e| e.to_string())?;
+    let layout = load_layout_file(&layout_file)?;
 
     let mut cells = Vec::new();
     let mut nets = Vec::new();
-    let mut violations = Vec::new();
     let mut max_x: f64 = 0.0;
     let mut max_y: f64 = 0.0;
 
-    for line in content.lines() {
-        let line = line.trim();
-        if line.starts_with("cell") {
-            if let Some(cell) = parse_cell_line(line) {
-                max_x = max_x.max(cell.x + cell.width);
-                max_y = max_y.max(cell.y + cell.height);
-                cells.push(cell);
-            }
-        } else if line.starts_with("net") {
-            if let Some(net) = parse_net_line(line) {
-                nets.push(net);
-            }
-        } else if line.starts_with("violation") {
-            if let Some(v) = parse_violation_line(line) {
-                violations.push(v);
-            }
-        }
+    // Map placements to frontend LayoutCell
+    for placement in &layout.placements {
+        let x = placement.position.x as f64;
+        let y = placement.position.y as f64;
+        let w = placement.width as f64;
+        let h = layout.row_height as f64;
+        max_x = max_x.max(x + w);
+        max_y = max_y.max(y + h);
+
+        let rotation = match placement.orientation {
+            tpt_layout::placement::Orientation::R0 => 0,
+            tpt_layout::placement::Orientation::MX => 90,
+            tpt_layout::placement::Orientation::MY => 270,
+            tpt_layout::placement::Orientation::R180 => 180,
+        };
+
+        cells.push(LayoutCell {
+            name: placement.instance_name.clone(),
+            cell_type: placement.cell_name.clone(),
+            x,
+            y,
+            width: w,
+            height: h,
+            rotation,
+        });
+    }
+
+    // Map routing wires to frontend LayoutNet (grouped by net)
+    let mut net_map: std::collections::HashMap<u32, Vec<Vec<f64>>> = std::collections::HashMap::new();
+    for wire in &layout.routing.wires {
+        let pts = net_map.entry(wire.net).or_default();
+        // Each wire's bounding box as two corner points
+        pts.push(vec![wire.rect.lo.x as f64, wire.rect.lo.y as f64]);
+        pts.push(vec![wire.rect.hi.x as f64, wire.rect.hi.y as f64]);
+    }
+
+    // Resolve net names from connectivity pins
+    let mut net_names: std::collections::HashMap<u32, String> = std::collections::HashMap::new();
+    for pin in &layout.connectivity.pins {
+        net_names.entry(pin.net).or_insert_with(|| pin.instance_name.clone());
+    }
+
+    for (net_id, points) in &net_map {
+        let name = net_names.get(net_id).cloned().unwrap_or_else(|| format!("net_{}", net_id));
+        nets.push(LayoutNet {
+            name,
+            points: points.clone(),
+            layer: "M1".to_string(),
+            width: 100.0,
+        });
     }
 
     Ok(LayoutInfo {
         cells,
         nets,
-        violations,
+        violations: Vec::new(),
         width: max_x,
         height: max_y,
     })
 }
 
-fn parse_cell_line(line: &str) -> Option<LayoutCell> {
-    let parts: Vec<&str> = line.split_whitespace().collect();
-    if parts.len() >= 6 {
-        Some(LayoutCell {
-            name: parts[1].to_string(),
-            cell_type: parts[2].to_string(),
-            x: parts[3].parse().ok()?,
-            y: parts[4].parse().ok()?,
-            width: parts[5].parse().ok()?,
-            height: parts.get(6).and_then(|s| s.parse().ok()).unwrap_or(0.0),
-            rotation: parts.get(7).and_then(|s| s.parse().ok()).unwrap_or(0),
-        })
-    } else {
-        None
-    }
-}
-
-fn parse_net_line(line: &str) -> Option<LayoutNet> {
-    let parts: Vec<&str> = line.split_whitespace().collect();
-    if parts.len() >= 4 {
-        Some(LayoutNet {
-            name: parts[1].to_string(),
-            points: Vec::new(),
-            layer: parts[2].to_string(),
-            width: parts[3].parse().ok()?,
-        })
-    } else {
-        None
-    }
-}
-
-fn parse_violation_line(line: &str) -> Option<DrcViolation> {
-    let parts: Vec<&str> = line.splitn(2, ':').collect();
-    if parts.len() == 2 {
-        let rule = parts[0].trim().to_string();
-        let msg = parts[1].trim().to_string();
-        Some(DrcViolation {
-            rule,
-            severity: "error".to_string(),
-            message: msg,
-            x1: 0.0,
-            y1: 0.0,
-            x2: 0.0,
-            y2: 0.0,
-            layer: None,
-        })
-    } else {
-        None
-    }
-}
-
 #[command]
 pub fn run_drc_check(layout_file: String) -> Result<Vec<DrcViolation>, String> {
-    let content = std::fs::read_to_string(&layout_file).map_err(|e| e.to_string())?;
-    let mut violations = Vec::new();
+    let layout = load_layout_file(&layout_file)?;
+    let pdk = tpt_pdk::Sky130Hd;
+    let result = tpt_drc::check(&layout, &pdk);
 
-    for line in content.lines() {
-        let line = line.trim();
-        if line.starts_with("violation") {
-            if let Some(v) = parse_violation_line(line) {
-                violations.push(v);
-            }
+    Ok(result.violations.into_iter().map(|v| {
+        let severity = match v.severity {
+            tpt_drc::Severity::Error => "error".to_string(),
+            tpt_drc::Severity::Warning => "warning".to_string(),
+            tpt_drc::Severity::Info => "info".to_string(),
+        };
+        DrcViolation {
+            rule: v.rule,
+            severity,
+            message: v.message,
+            x1: v.location.lo.x as f64,
+            y1: v.location.lo.y as f64,
+            x2: v.location.hi.x as f64,
+            y2: v.location.hi.y as f64,
+            layer: None,
         }
-    }
-
-    Ok(violations)
+    }).collect())
 }
 
 #[command]
 pub fn get_cell_library() -> Result<Vec<String>, String> {
-    Ok(vec![
-        "sky130_fd_sc_hd__and2_0".to_string(),
-        "sky130_fd_sc_hd__and2_1".to_string(),
-        "sky130_fd_sc_hd__and2_2".to_string(),
-        "sky130_fd_sc_hd__and3_0".to_string(),
-        "sky130_fd_sc_hd__and3_1".to_string(),
-        "sky130_fd_sc_hd__and4_0".to_string(),
-        "sky130_fd_sc_hd__and4_1".to_string(),
-        "sky130_fd_sc_hd__buf_0".to_string(),
-        "sky130_fd_sc_hd__buf_1".to_string(),
-        "sky130_fd_sc_hd__buf_2".to_string(),
-        "sky130_fd_sc_hd__dfrtp_1".to_string(),
-        "sky130_fd_sc_hd__dfstp_1".to_string(),
-        "sky130_fd_sc_hd__inv_0".to_string(),
-        "sky130_fd_sc_hd__inv_1".to_string(),
-        "sky130_fd_sc_hd__inv_2".to_string(),
-        "sky130_fd_sc_hd__mux2_0".to_string(),
-        "sky130_fd_sc_hd__mux2_1".to_string(),
-        "sky130_fd_sc_hd__nand2_0".to_string(),
-        "sky130_fd_sc_hd__nand2_1".to_string(),
-        "sky130_fd_sc_hd__nor2_0".to_string(),
-        "sky130_fd_sc_hd__nor2_1".to_string(),
-        "sky130_fd_sc_hd__or2_0".to_string(),
-        "sky130_fd_sc_hd__or2_1".to_string(),
-        "sky130_fd_sc_hd__xnor2_0".to_string(),
-        "sky130_fd_sc_hd__xor2_0".to_string(),
-    ])
+    let pdk = tpt_pdk::Sky130Hd;
+    Ok(pdk.cells().iter().map(|c| c.name.clone()).collect())
 }

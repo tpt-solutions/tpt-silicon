@@ -37,7 +37,7 @@ pub fn check_tools() -> ToolsCheckResult {
     let tool_names = vec!["silica", "tpt-lint", "tpt-sim", "tpt-drc", "tpt-synth", "tpt-place"];
 
     let tools: Vec<ToolStatus> =
-        tool_names.into_iter().map(|name| check_tool_on_path(name)).collect();
+        tool_names.into_iter().map(check_tool_on_path).collect();
 
     let all_available = tools.iter().all(|t| t.available);
 

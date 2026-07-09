@@ -1,0 +1,108 @@
+# tpt-app: real toolchain wiring checklist
+
+Tracks the work to make `tpt-app` (the Tauri desktop IDE) a genuinely functional
+front end for the toolchain, instead of a shell around CLI subprocess calls.
+See CLAUDE.md gotchas and the survey below for why this exists.
+
+## Phase A — Library wiring (foundation)
+
+- [x] Add path deps to `tpt-app/src-tauri/Cargo.toml`: `tpt-lint`, `tpt-parse`,
+      `silica-lint`, `silica-parse`, `silica-verilog`, `silica-tptir`, `tpt-ir`,
+      `tpt-sim`, `tpt-place`, `tpt-drc`, `tpt-pdk`, `tpt-layout`.
+- [x] `run_lint`: dispatch by extension instead of shelling to `tpt-lint --json`.
+      `.silica` → `silica_parse::parse` + `silica_lint::lint`; `.v`/`.sv` →
+      `tpt_parse::parse` + `tpt_lint::lint`. Map `Finding` → existing frontend
+      `LintFinding` shape.
+- [x] `run_silica_parse` / `run_silica_check`: call `silica_parse::parse`
+      in-process instead of spawning the `silica` binary.
+- [x] `run_silica_build`: `--backend verilog` → call `silica_verilog` directly;
+      `--backend tptir` → `silica_tptir::lower` + `tpt_ir::to_bytes`. Removes
+      the `silica` binary dependency entirely.
+- [x] `run_tpt_sim`: `tpt_ir::from_bytes` to load `Program`/`Module`, drive
+      `tpt_sim::Simulator` directly, write results with `tpt_sim::VcdWriter`
+      (same VCD format as today — existing VCD readers stay valid).
+- [x] `run_tpt_drc`: build/load a `tpt_layout::Layout` and call
+      `tpt_drc::check(&layout, &Sky130Hd)` directly; map `Violation` →
+      frontend `DrcViolation`.
+- [x] `run_full_build`: rewire each step to the in-process functions above;
+      add an explicit Place step (`tpt_place::place_and_route`).
+- [x] Add real build cancellation: `AppState { cancel: Arc<AtomicBool> }`
+      registered via `.manage()` in `main.rs`, checked between steps;
+      `cancel_build` sets the flag instead of being a no-op.
+
+## Phase B — tptir + simulation correctness
+
+- [x] `simulation.rs::load_tptir_info`: replace the stub (hardcoded
+      `max_cycles: 1000`, `clock_signal: "clk"`) with real
+      `tpt_ir::from_bytes(&bytes)` parsing. Derive module/top name from
+      `Program.top`; derive clock signal via heuristic (port named
+      `clk`/`clock`, else first 1-bit input port).
+- [x] Leave existing VCD-text reading functions (`parse_vcd_signals`,
+      `read_vcd_values`, `read_vcd_time_range`) as-is — format unaffected by
+      moving simulation in-process.
+
+## Phase C — Real layout/DRC format
+
+- [x] In `tpt-layout`, add `Serialize`/`Deserialize` derives to `Layout` and
+      its constituent types (`placements`, `routing`, etc.) and a
+      `save`/`load` helper (bincode, mirroring `tpt-ir`'s `to_bytes`/
+      `from_bytes`).
+- [x] Rewrite `layout.rs::load_layout` to load a real `tpt_layout::Layout`
+      (new bincode format) and map it to the frontend `LayoutInfo` struct —
+      this also finally populates `net.points`, which is always empty today.
+- [x] Rewrite `layout.rs::run_drc_check` to call `tpt_drc::check` directly on
+      the loaded `Layout` instead of re-parsing `violation` lines out of a
+      text file.
+- [x] Fix `get_cell_library` to return `Sky130Hd.cells()` (real 10-cell list)
+      instead of the hardcoded, incorrect 25-name vector.
+- [x] Wire the Place step to write the new layout format so
+      synth → place → layout viewer → DRC uses one consistent real data
+      format end-to-end. Keep GDSII export (`tpt_place::gdsii_out::export_gdsii`)
+      as a separate explicit "export" action, not the in-app working format.
+
+## Phase D — Live LSP diagnostics for Silica files
+
+- [x] New `tpt-app/src-tauri/src/lsp.rs`: spawn `silica_ls::Backend` via
+      `tower_lsp::LspService::new(Backend::new)` served over a
+      `tokio::io::duplex()` pair using `tauri::async_runtime::spawn`.
+- [x] Background task reads LSP JSON-RPC frames off the server's output half
+      and `app.emit("lsp-message", msg)`s them to the frontend.
+- [x] New Tauri command `lsp_send(message: String)` writes client→server
+      messages into the duplex's input half.
+- [x] Add `silica-ls = { path = "../../silica-ls" }` to
+      `tpt-app/src-tauri/Cargo.toml` (already usable as a library via Cargo's
+      default target auto-discovery — no changes needed in `silica-ls`
+      itself).
+- [x] Frontend: add custom LSP client (`src/lsp/client.ts`) implementing
+      JSON-RPC over Tauri events/commands — avoids heavy `monaco-languageclient`
+      peer deps while providing the same transport layer.
+- [x] Implement custom transport (e.g. `lspClient.ts`) whose reader is
+      `listen("lsp-message", ...)` and whose writer is `invoke("lsp_send", ...)`.
+- [x] Start LSP connection when a `.silica` file is opened; wire
+      `didOpen`/`didChange` for live diagnostics instead of only on manual
+      "Lint" click.
+- [x] Remove the dead empty `onDidChangeModelContent` handler and stale
+      "Ctrl+Shift+L" tooltip in `CodeEditor.tsx`.
+- [x] Keep the manual "Lint" button for Verilog files (`.v`/`.sv`, no LSP
+      exists for these) — now calling the Phase A in-process `tpt-lint` path.
+
+## Explicitly out of scope
+
+- `tpt-wave` stays a stub; `WaveformViewer.tsx`'s bespoke canvas VCD viewer
+  is kept as-is (already functional against real VCD output).
+- No new Verilog language server.
+
+## Verification
+
+- [x] `cargo build --workspace` and
+      `cargo clippy --workspace --all-targets -- -D warnings` after each phase.
+- [x] `cargo test --workspace` (existing tests for `tpt-ir`, `tpt-sim`,
+      `tpt-place`, `tpt-drc`, `tpt-pdk` cover the library calls being newly
+      consumed).
+- [ ] Manual run: `npm run tauri dev` inside `tpt-app`, open the `my_project`
+      folder, and exercise: live diagnostics while typing in a `.silica`
+      file, full build pipeline (parse→lint→synth→place→drc) end-to-end on
+      `my_project/src/main.silica`, layout viewer showing real placed
+      cells/nets, DRC panel showing real violations (or a clean pass),
+      and build cancellation mid-pipeline.
+- [ ] Update `TODO.md` Phase 5/6 entries to reflect what's actually now true.

@@ -69,7 +69,7 @@ fn collect_files(
             match path.extension().and_then(|e| e.to_str()) {
                 Some("silica") => silica.push(rel_str),
                 Some("v" | "sv" | "svh") => verilog.push(rel_str),
-                Some("toml") if path.file_name().map_or(false, |n| n == "Silica.toml") => {
+                Some("toml") if path.file_name().is_some_and(|n| n == "Silica.toml") => {
                     *has_manifest = true;
                 }
                 _ => {}

@@ -86,14 +86,14 @@ pub fn read_vcd_values(
 
     for line in content.lines() {
         let line = line.trim();
-        if line.starts_with('#') {
-            if let Ok(t) = line[1..].parse::<u64>() {
+        if let Some(stripped) = line.strip_prefix('#') {
+            if let Ok(t) = stripped.parse::<u64>() {
                 current_time = t;
             }
         } else if !line.starts_with('$') && !line.is_empty() {
             if line.len() > 1 && line.starts_with('b') {
                 let parts: Vec<&str> = line[1..].splitn(2, ' ').collect();
-                if parts.len() == 2 && parts[1] == &signal_id {
+                if parts.len() == 2 && parts[1] == signal_id {
                     values.push((current_time, parts[0].to_string()));
                 }
             } else if line.len() == 1 {
@@ -122,8 +122,8 @@ pub fn read_vcd_time_range(vcd_path: String) -> Result<u64, String> {
 
     for line in content.lines() {
         let line = line.trim();
-        if line.starts_with('#') {
-            if let Ok(t) = line[1..].parse::<u64>() {
+        if let Some(stripped) = line.strip_prefix('#') {
+            if let Ok(t) = stripped.parse::<u64>() {
                 if t > max_time {
                     max_time = t;
                 }
@@ -134,12 +134,8 @@ pub fn read_vcd_time_range(vcd_path: String) -> Result<u64, String> {
     Ok(max_time)
 }
 
-/// Loads simulation config from a `.tptir` file.
-///
-/// The TPT IR format is bincode-serialized with a version tag prefix (see
-/// `tpt-ir` crate). Full deserialization requires adding `tpt-ir` as a
-/// dependency. For now this reads the raw bytes and returns sensible defaults;
-/// a future pass should call `tpt_ir::from_bytes` to extract module/port info.
+/// Loads simulation config from a `.tptir` file by deserializing the TPT IR
+/// and deriving clock signal / module info from the actual design.
 #[command]
 pub fn load_tptir_info(tptir_path: String) -> Result<SimulationConfig, String> {
     let path = PathBuf::from(&tptir_path);
@@ -152,11 +148,23 @@ pub fn load_tptir_info(tptir_path: String) -> Result<SimulationConfig, String> {
         return Err("TPT IR file is empty".to_string());
     }
 
-    // TODO: Replace with `tpt_ir::from_bytes(&bytes)` once tpt-ir is a
-    // dependency of tpt-app. That gives us the real module list, signal
-    // names, and port directions so we can populate clock_signal and
-    // max_cycles from the design rather than hardcoding defaults.
-    let _ = bytes; // suppress unused-variable warning until the real impl
+    let program = tpt_ir::from_bytes(&bytes)
+        .map_err(|e| format!("Failed to parse TPT IR: {}", e))?;
+
+    let module = program.modules.first()
+        .ok_or_else(|| "No modules found in TPT IR".to_string())?;
+
+    // Derive clock signal: first port named clk/clock, else first 1-bit input port
+    let clock_signal = module.ports.iter()
+        .find(|p| {
+            matches!(p.direction, tpt_ir::PortDirection::Input)
+                && (p.name == "clk" || p.name == "clock")
+        })
+        .or_else(|| module.ports.iter().find(|p| {
+            matches!(p.direction, tpt_ir::PortDirection::Input) && p.ty.width == 1
+        }))
+        .map(|p| p.name.clone())
+        .unwrap_or_else(|| "clk".to_string());
 
     let vcd_path = path.with_extension("vcd");
 
@@ -164,6 +172,6 @@ pub fn load_tptir_info(tptir_path: String) -> Result<SimulationConfig, String> {
         tptir_path,
         vcd_path: Some(vcd_path.to_string_lossy().to_string()),
         max_cycles: Some(1000),
-        clock_signal: Some("clk".to_string()),
+        clock_signal: Some(clock_signal),
     })
 }

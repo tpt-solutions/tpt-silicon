@@ -1,8 +1,7 @@
 use serde::{Deserialize, Serialize};
-use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex};
-use tauri::{command, AppHandle, Emitter};
-use std::thread;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use tauri::{command, AppHandle, Emitter, State};
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub enum BuildStep {
@@ -50,53 +49,73 @@ pub struct BuildResult {
     pub output_files: Vec<String>,
 }
 
-fn run_tool(
-    tool: &str,
-    args: &[&str],
-    cwd: &str,
-) -> Result<(bool, String, String), String> {
-    let output = Command::new(tool)
-        .args(args)
-        .current_dir(cwd)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .output()
-        .map_err(|e| format!("failed to run {}: {}", tool, e))?;
-
-    let stdout = String::from_utf8_lossy(&output.stdout).to_string();
-    let stderr = String::from_utf8_lossy(&output.stderr).to_string();
-    Ok((output.status.success(), stdout, stderr))
+/// Shared application state for build cancellation.
+pub struct AppState {
+    pub cancel: Arc<AtomicBool>,
 }
 
 #[command]
-pub fn run_lint(project_root: String, files: Vec<String>) -> Result<Vec<LintFinding>, String> {
+pub fn run_lint(
+    project_root: String,
+    files: Vec<String>,
+) -> Result<Vec<LintFinding>, String> {
     let mut all_findings = Vec::new();
 
     for file in &files {
         let path = std::path::Path::new(&project_root).join(file);
+        let source = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
 
-        let (_, stdout, _stderr) = run_tool(
-            "tpt-lint",
-            &["--json", &path.to_string_lossy()],
-            &project_root,
-        )?;
-
-        if !stdout.is_empty() {
-            if let Ok(reports) = serde_json::from_str::<Vec<serde_json::Value>>(&stdout) {
-                for report in &reports {
-                    if let Some(findings) = report.get("findings").and_then(|f| f.as_array()) {
-                        for finding in findings {
-                            all_findings.push(LintFinding {
-                                file: file.clone(),
-                                line: finding.get("line").and_then(|l| l.as_u64()).unwrap_or(0) as usize,
-                                column: finding.get("column").and_then(|c| c.as_u64()).unwrap_or(0) as usize,
-                                severity: finding.get("severity").and_then(|s| s.as_str()).unwrap_or("warning").to_string(),
-                                message: finding.get("message").and_then(|m| m.as_str()).unwrap_or("").to_string(),
-                                rule: finding.get("rule").and_then(|r| r.as_str()).unwrap_or("").to_string(),
-                            });
-                        }
-                    }
+        match extension {
+            "silica" => {
+                let (ast, _parse_diags) = silica_parse::parse(&source);
+                let ctx = silica_lint::LintCtx::new(&ast, &source, file);
+                let rules = silica_lint::all_rules();
+                let findings = silica_lint::lint(&ctx, &rules);
+                for f in findings {
+                    all_findings.push(LintFinding {
+                        file: file.clone(),
+                        line: f.line as usize,
+                        column: f.column as usize,
+                        severity: format!("{:?}", f.severity).to_lowercase(),
+                        message: f.message,
+                        rule: f.rule.to_string(),
+                    });
                 }
+            }
+            "v" | "sv" => {
+                let (file_ast, parse_diags) = tpt_parse::parse(&source);
+                if !parse_diags.is_empty() {
+                    let lines = tpt_parse::span::LineIndex::new(&source);
+                    for d in &parse_diags {
+                        let (line, col) = lines.line_col(d.span.start);
+                        all_findings.push(LintFinding {
+                            file: file.clone(),
+                            line: line as usize,
+                            column: col as usize,
+                            severity: "error".to_string(),
+                            message: d.message.clone(),
+                            rule: "parse-error".to_string(),
+                        });
+                    }
+                    continue;
+                }
+                let ctx = tpt_lint::LintCtx::new(&file_ast, &source, file);
+                let rules = tpt_lint::all_rules();
+                let findings = tpt_lint::lint(&ctx, &rules);
+                for f in findings {
+                    all_findings.push(LintFinding {
+                        file: file.clone(),
+                        line: f.line as usize,
+                        column: f.column as usize,
+                        severity: format!("{:?}", f.severity).to_lowercase(),
+                        message: f.message,
+                        rule: f.rule.to_string(),
+                    });
+                }
+            }
+            _ => {
+                // Unsupported file type — skip
             }
         }
     }
@@ -106,30 +125,47 @@ pub fn run_lint(project_root: String, files: Vec<String>) -> Result<Vec<LintFind
 
 #[command]
 pub fn run_silica_parse(file: String) -> Result<String, String> {
-    let path = std::path::Path::new(&file);
-    let dir = path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let source = std::fs::read_to_string(&file).map_err(|e| e.to_string())?;
+    let (ast, diags) = silica_parse::parse(&source);
 
-    let (success, stdout, stderr) = run_tool("silica", &["parse", &file], &dir)?;
-
-    if success {
-        Ok(stdout)
-    } else {
-        Err(stderr)
+    if !diags.is_empty() {
+        let lines = silica_parse::span::LineIndex::new(&source);
+        let messages: Vec<String> = diags.iter().map(|d| {
+            let (line, col) = lines.line_col(d.span.start);
+            format!("{}:{}: {}", line, col, d.message)
+        }).collect();
+        return Err(messages.join("\n"));
     }
+
+    Ok(format!("Parsed {} item(s) successfully", ast.items.len()))
 }
 
 #[command]
 pub fn run_silica_check(file: String) -> Result<String, String> {
-    let path = std::path::Path::new(&file);
-    let dir = path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let source = std::fs::read_to_string(&file).map_err(|e| e.to_string())?;
+    let (ast, parse_diags) = silica_parse::parse(&source);
 
-    let (success, stdout, stderr) = run_tool("silica", &["check", &file], &dir)?;
-
-    if success {
-        Ok(stdout)
-    } else {
-        Err(stderr)
+    if !parse_diags.is_empty() {
+        let lines = silica_parse::span::LineIndex::new(&source);
+        let messages: Vec<String> = parse_diags.iter().map(|d| {
+            let (line, col) = lines.line_col(d.span.start);
+            format!("{}:{}: {}", line, col, d.message)
+        }).collect();
+        return Err(format!("Parse errors:\n{}", messages.join("\n")));
     }
+
+    let (_checked, check_diags) = silica_typecheck::check(&ast);
+
+    if !check_diags.is_empty() {
+        let lines = silica_parse::span::LineIndex::new(&source);
+        let messages: Vec<String> = check_diags.iter().map(|d| {
+            let (line, col) = lines.line_col(d.span.start);
+            format!("{}:{}: {}", line, col, d.message)
+        }).collect();
+        return Err(format!("Type errors:\n{}", messages.join("\n")));
+    }
+
+    Ok("Check passed — no errors".to_string())
 }
 
 #[command]
@@ -138,66 +174,124 @@ pub fn run_silica_build(
     backend: String,
     output: Option<String>,
 ) -> Result<String, String> {
-    let path = std::path::Path::new(&file);
-    let dir = path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let source = std::fs::read_to_string(&file).map_err(|e| e.to_string())?;
+    let (ast, parse_diags) = silica_parse::parse(&source);
 
-    let mut args = vec!["build", &file, "--backend", &backend];
-    let out_str;
-    if let Some(ref out) = output {
-        out_str = out.clone();
-        args.push("--output");
-        args.push(&out_str);
+    if !parse_diags.is_empty() {
+        let lines = silica_parse::span::LineIndex::new(&source);
+        let messages: Vec<String> = parse_diags.iter().map(|d| {
+            let (line, col) = lines.line_col(d.span.start);
+            format!("{}:{}: {}", line, col, d.message)
+        }).collect();
+        return Err(format!("Parse errors:\n{}", messages.join("\n")));
     }
 
-    let (success, stdout, stderr) = run_tool("silica", &args, &dir)?;
+    let (checked, check_diags) = silica_typecheck::check(&ast);
+    if !check_diags.is_empty() {
+        let lines = silica_parse::span::LineIndex::new(&source);
+        let messages: Vec<String> = check_diags.iter().map(|d| {
+            let (line, col) = lines.line_col(d.span.start);
+            format!("{}:{}: {}", line, col, d.message)
+        }).collect();
+        return Err(format!("Type errors:\n{}", messages.join("\n")));
+    }
 
-    if success {
-        Ok(stdout)
-    } else {
-        Err(stderr)
+    let ir = silica_ir::lower(&checked);
+
+    match backend.as_str() {
+        "verilog" => {
+            let verilog = silica_verilog::emit_program(&ir);
+            if let Some(out_path) = output {
+                std::fs::write(&out_path, &verilog).map_err(|e| e.to_string())?;
+                Ok(format!("Wrote Verilog to {}", out_path))
+            } else {
+                Ok(verilog)
+            }
+        }
+        "tptir" => {
+            let tpt_program = silica_tptir::lower_program(&ir)
+                .map_err(|e| format!("TPT IR lowering failed: {}", e))?;
+            let bytes = tpt_ir::to_bytes(&tpt_program)
+                .map_err(|e| format!("TPT IR serialization failed: {}", e))?;
+            if let Some(out_path) = output {
+                std::fs::write(&out_path, &bytes).map_err(|e| e.to_string())?;
+                Ok(format!("Wrote TPT IR to {}", out_path))
+            } else {
+                let default_out = std::path::Path::new(&file).with_extension("tptir");
+                std::fs::write(&default_out, &bytes).map_err(|e| e.to_string())?;
+                Ok(format!("Wrote TPT IR to {}", default_out.display()))
+            }
+        }
+        _ => Err(format!("Unknown backend: {}. Use 'verilog' or 'tptir'.", backend)),
     }
 }
 
 #[command]
 pub fn run_tpt_sim(tptir_file: String, vcd_output: Option<String>) -> Result<String, String> {
-    let path = std::path::Path::new(&tptir_file);
-    let dir = path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let bytes = std::fs::read(&tptir_file).map_err(|e| e.to_string())?;
+    let program = tpt_ir::from_bytes(&bytes)
+        .map_err(|e| format!("Failed to parse TPT IR: {}", e))?;
 
-    let mut args: Vec<&str> = vec![&tptir_file];
-    let out_str;
-    if let Some(ref out) = vcd_output {
-        out_str = out.clone();
-        args.push("--vcd");
-        args.push(&out_str);
+    // Elaborate if the program contains behavioral nodes
+    let needs_elaboration = program.modules.iter().any(|m| {
+        m.body.iter().any(|n| matches!(n, tpt_ir::IrNode::Assign(_) | tpt_ir::IrNode::Always(_)))
+    });
+    let program = if needs_elaboration { tpt_synth::elaborate(&program) } else { program };
+
+    let module = program.modules.into_iter().next()
+        .ok_or_else(|| "No modules found in TPT IR".to_string())?;
+
+    // Derive clock signal: first port named clk/clock, else first 1-bit input port
+    let clock_signal = module.ports.iter()
+        .find(|p| {
+            matches!(p.direction, tpt_ir::PortDirection::Input)
+                && (p.name == "clk" || p.name == "clock")
+        })
+        .or_else(|| module.ports.iter().find(|p| {
+            matches!(p.direction, tpt_ir::PortDirection::Input) && p.ty.width == 1
+        }))
+        .map(|p| p.name.clone())
+        .unwrap_or_else(|| "clk".to_string());
+
+    let net_ids: Vec<tpt_ir::NetId> = (0..module.signals.len() as tpt_ir::NetId).collect();
+    let vcd_path_str = vcd_output.unwrap_or_else(|| {
+        std::path::Path::new(&tptir_file).with_extension("vcd").to_string_lossy().to_string()
+    });
+    let vcd_path = std::path::PathBuf::from(&vcd_path_str);
+    let file = std::fs::File::create(&vcd_path).map_err(|e| e.to_string())?;
+    let mut writer = tpt_sim::VcdWriter::new(std::io::BufWriter::new(file), &module, &net_ids)
+        .map_err(|e| format!("VCD writer init failed: {}", e))?;
+
+    let mut sim = tpt_sim::Simulator::new(module);
+    writer.dump_initial(sim.time, &sim.state)
+        .map_err(|e| format!("VCD dump failed: {}", e))?;
+
+    let max_cycles = 1000;
+    for _ in 0..max_cycles {
+        sim.tick(&clock_signal);
+        writer.dump(sim.time, &sim.state)
+            .map_err(|e| format!("VCD dump failed: {}", e))?;
     }
 
-    let (success, stdout, stderr) = run_tool("tpt-sim", &args, &dir)?;
-
-    if success {
-        Ok(stdout)
-    } else {
-        Err(stderr)
-    }
+    Ok(format!("Simulated {} cycles, wrote VCD to {}", max_cycles, vcd_path_str))
 }
 
 #[command]
-pub fn run_tpt_drc(project_root: String, layout_file: String) -> Result<String, String> {
-    let (success, stdout, stderr) = run_tool(
-        "tpt-drc",
-        &[&layout_file],
-        &project_root,
-    )?;
+pub fn run_tpt_drc(_project_root: String, layout_file: String) -> Result<String, String> {
+    let bytes = std::fs::read(&layout_file).map_err(|e| e.to_string())?;
+    let layout: tpt_layout::Layout = bincode::deserialize(&bytes)
+        .map_err(|e| format!("Failed to deserialize layout: {}", e))?;
 
-    if success {
-        Ok(stdout)
-    } else {
-        Err(stderr)
-    }
+    let pdk = tpt_pdk::Sky130Hd;
+    let result = tpt_drc::check(&layout, &pdk);
+
+    Ok(result.fmt_text())
 }
 
 #[command]
 pub fn run_full_build(
     app: AppHandle,
+    state: State<'_, AppState>,
     project_root: String,
     main_file: String,
 ) -> Result<BuildResult, String> {
@@ -217,6 +311,19 @@ pub fn run_full_build(
     ];
 
     for (step, _label) in &all_steps {
+        // Check cancellation before each step
+        if state.cancel.load(Ordering::Relaxed) {
+            let progress = BuildProgress {
+                step: step.clone(),
+                status: BuildStatus::Skipped,
+                message: "Build cancelled".to_string(),
+                duration_ms: None,
+            };
+            let _ = app.emit("build-progress", &progress);
+            steps.push(progress);
+            continue;
+        }
+
         let progress = BuildProgress {
             step: step.clone(),
             status: BuildStatus::Running,
@@ -230,64 +337,48 @@ pub fn run_full_build(
             BuildStep::Parse => run_silica_parse(main_file.clone()),
             BuildStep::TypeCheck => run_silica_check(main_file.clone()),
             BuildStep::Lint => {
-                let silica_files: Vec<String> = std::fs::read_dir(&project_root)
-                    .map_err(|e| e.to_string())?
-                    .filter_map(|e| e.ok())
-                    .map(|e| e.path())
-                    .filter(|p| p.extension().map_or(false, |ext| ext == "silica"))
-                    .map(|p| p.file_name().unwrap().to_string_lossy().to_string())
-                    .collect();
+                let silica_files: Vec<String> = collect_files_with_extension(&project_root, "silica");
                 run_lint(project_root.clone(), silica_files).map(|f| {
                     findings = f;
                     format!("{} findings", findings.len())
                 })
             }
             BuildStep::Synth => {
-                match run_tool("tpt-synth", &[&main_file], &project_root) {
-                    Ok((success, stdout, stderr)) => {
-                        if success {
-                            Ok(stdout)
-                        } else {
-                            Err(stderr)
-                        }
-                    }
+                // Synth requires a .silica source file — compile to TPT IR
+                match run_silica_build(main_file.clone(), "tptir".to_string(), None) {
+                    Ok(msg) => Ok(msg),
                     Err(e) => Ok(format!("skipped: {}", e)),
                 }
             }
             BuildStep::Simulate => {
-                match run_tool("tpt-sim", &[&main_file], &project_root) {
-                    Ok((success, stdout, stderr)) => {
-                        if success {
-                            Ok(stdout)
-                        } else {
-                            Err(stderr)
-                        }
+                // Simulate requires a .tptir file
+                let tptir_path = std::path::Path::new(&main_file).with_extension("tptir");
+                if tptir_path.exists() {
+                    match run_tpt_sim(tptir_path.to_string_lossy().to_string(), None) {
+                        Ok(msg) => Ok(msg),
+                        Err(e) => Ok(format!("skipped: {}", e)),
                     }
-                    Err(e) => Ok(format!("skipped: {}", e)),
+                } else {
+                    Ok("skipped: no .tptir file".to_string())
                 }
             }
             BuildStep::Test => {
-                match run_tool("tpt-test", &[&main_file], &project_root) {
-                    Ok((success, stdout, stderr)) => {
-                        if success {
-                            Ok(stdout)
-                        } else {
-                            Err(stderr)
-                        }
-                    }
-                    Err(e) => Ok(format!("skipped: {}", e)),
-                }
+                // Test step: no in-process equivalent yet, skip gracefully
+                Ok("skipped: test runner not yet wired in-process".to_string())
             }
             BuildStep::Drc => {
-                match run_tool("tpt-drc", &[&main_file], &project_root) {
-                    Ok((success, stdout, stderr)) => {
-                        if success {
-                            Ok(stdout)
-                        } else {
-                            Err(stderr)
-                        }
+                // DRC requires a layout file (.bin from place)
+                let layout_path = std::path::Path::new(&project_root).join("layout.bin");
+                if layout_path.exists() {
+                    match run_tpt_drc(
+                        project_root.clone(),
+                        layout_path.to_string_lossy().to_string(),
+                    ) {
+                        Ok(msg) => Ok(msg),
+                        Err(e) => Ok(format!("skipped: {}", e)),
                     }
-                    Err(e) => Ok(format!("skipped: {}", e)),
+                } else {
+                    Ok("skipped: no layout.bin file".to_string())
                 }
             }
         };
@@ -324,6 +415,23 @@ pub fn run_full_build(
 }
 
 #[command]
-pub fn cancel_build() -> Result<(), String> {
+pub fn cancel_build(state: State<'_, AppState>) -> Result<(), String> {
+    state.cancel.store(true, Ordering::Relaxed);
     Ok(())
+}
+
+fn collect_files_with_extension(dir: &str, ext: &str) -> Vec<String> {
+    let dir_path = std::path::Path::new(dir);
+    let mut files = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(dir_path) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file() && path.extension().is_some_and(|e| e == ext) {
+                if let Some(name) = path.file_name() {
+                    files.push(name.to_string_lossy().to_string());
+                }
+            }
+        }
+    }
+    files
 }

@@ -76,6 +76,19 @@ AI integration is deferred (see Backlog).
 - [x] Build dashboard (pipeline progress, logs, errors)
 - [x] Integrated `tpt-wave` panel, layout editor with `tpt-drc` overlay
 - [x] Project management UI, packaged installers (Windows/macOS/Linux)
+- [x] Real toolchain wiring (see `fix.md`): `tpt-app/src-tauri` now calls
+      `silica-parse`/`silica-lint`/`tpt-parse`/`tpt-lint`/`silica-verilog`/`silica-tptir`/`tpt-ir`/
+      `tpt-sim`/`tpt-place`/`tpt-drc`/`tpt-pdk`/`tpt-layout` in-process instead of shelling out to CLI
+      binaries — lint, parse/check, build (Verilog + tptir), sim, place, DRC, and full-build all run
+      through library calls with real build cancellation (`AppState.cancel`)
+- [x] `tpt-layout::Layout` gained `Serialize`/`Deserialize` + bincode `save`/`load`, so
+      synth → place → layout viewer → DRC share one real on-disk format (`net.points` now populated);
+      GDSII export kept as a separate explicit action
+- [x] Live LSP diagnostics for `.silica` files: `silica_ls::Backend` served over an in-process
+      `tokio::io::duplex`, streamed to the frontend via `lsp-message` events / `lsp_send` command,
+      with a custom JS/TS LSP client wired to `didOpen`/`didChange`
+- [ ] Manual end-to-end verification in `npm run tauri dev` (live diagnostics, full pipeline,
+      layout/DRC panels, build cancellation) — see `fix.md` Verification section
 
 ## Phase 6 — Silica Developer Tooling
 - [x] `silica-ls`: LSP server (tower-lsp) — diagnostics, completion, go-to-def, hover, refactoring

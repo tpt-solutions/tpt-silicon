@@ -1324,6 +1324,7 @@ checksum = "8b147ee9d1f6d097cef9ce628cd2ee62288d963e16fb287bd9286455b241382d"
 dependencies = [
  "futures-channel",
  "futures-core",
+ "futures-executor",
  "futures-io",
  "futures-sink",
  "futures-task",
@@ -4739,6 +4740,7 @@ dependencies = [
  "pin-project-lite",
  "tower-layer",
  "tower-service",
+ "tracing",
 ]
 
 [[package]]
@@ -4839,14 +4841,37 @@ version = "0.1.0"
 name = "tpt-app-tauri"
 version = "0.1.0"
 dependencies = [
+ "bincode",
+ "dashmap",
  "dirs 5.0.1",
+ "futures",
+ "ropey",
  "serde",
  "serde_json",
+ "silica-fmt",
+ "silica-ir",
+ "silica-lint",
+ "silica-parse",
+ "silica-tptir",
+ "silica-typecheck",
+ "silica-verilog",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
  "tauri-plugin-shell",
+ "tokio",
+ "tower 0.4.13",
+ "tower-lsp",
+ "tpt-drc",
+ "tpt-ir",
+ "tpt-layout",
+ "tpt-lint",
+ "tpt-parse",
+ "tpt-pdk",
+ "tpt-place",
+ "tpt-sim",
+ "tpt-synth",
 ]
 
 [[package]]
@@ -5029,6 +5054,7 @@ version = "0.1.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
 dependencies = [
+ "log",
  "pin-project-lite",
  "tracing-attributes",
  "tracing-core",
