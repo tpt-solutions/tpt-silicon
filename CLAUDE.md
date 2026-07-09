@@ -28,55 +28,16 @@ CI runs in this order: fmt → clippy → build → test. All must pass.
 - `rustfmt.toml`: edition 2021, `max_width = 100`, `use_small_heuristics = "Max"`.
 - Workspace clippy: `clippy::all = "warn"` in root `Cargo.toml`; CI promotes to `-D warnings`.
 
-## Workspace layout (21 crates)
+## Workspace layout
 
-**Silica frontend** (built first — produces Verilog + TPT IR consumed by Silicon tools):
-
-| Crate | Role |
-|---|---|
-| `silica-parse` | Lexer (logos) + recursive-descent parser → AST |
-| `silica-typecheck` | Bidirectional type checker |
-| `silica-ir` | Typed flattened IR (signals/instances/processes) |
-| `silica-verilog` | IR → Verilog-2005 codegen |
-| `silica-tptir` | Silica IR → TPT IR (shared interchange format) |
-| `silica-cli` | Unified binary: `silica parse\|check\|build` |
-
-**Silicon tools** (consume Verilog/TPT IR):
-
-| Crate | Role |
-|---|---|
-| `tpt-parse` | Verilog/SystemVerilog subset parser |
-| `tpt-ir` | Shared TPT IR types + bincode serialization |
-| `tpt-lint` | Lint rule engine (50 rules, `--json` output) |
-| `tpt-fmt` | Verilog formatter (`--check`/`--write`, `install-git-hook`) |
-| `tpt-doc` | Documentation generator (Markdown) |
-| `tpt-synth` | RTL → netlist: elaboration, const-fold, bool-simplify, tech-map (sky130) |
-| `tpt-sim` | Event-driven 4-state interpreter (0/1/X/Z), VCD output |
-| `tpt-test` | Testbench generation + toggle-coverage tracking |
-| `tpt-wave` | Waveform viewer (stub — Tauri/WebGPU deferred) |
-| `tpt-pdk` | SkyWater 130nm PDK data (cell library, design rules, layer map) |
-| `tpt-layout` | Physical layout model (geometry, placement, routing, GDSII I/O) |
-| `tpt-place` | Placement & routing engine (floorplan, global/local place, CTS, power grid) |
-| `tpt-drc` | Design rule checker (R-tree spatial index, width/spacing/enclosure/antenna/density, LVS) |
-| `benches` | Criterion benchmarks for synth/sim on example designs |
-| `tpt-app` | Tauri desktop shell (Rust `src-tauri/` backend + React/TS `ui/` frontend) — Phase 5, in progress |
-
-## Key dependency chains
-
-```
-silica-parse → silica-typecheck → silica-ir → silica-verilog
-                                                silica-tptir → tpt-ir → tpt-synth → tpt-sim → tpt-test
-                                                                          ↓
-                                                                tpt-pdk → tpt-layout → tpt-place → tpt-drc
-```
-
-`tpt-synth` is the central hub — it depends on `tpt-ir` and feeds `tpt-sim` and `tpt-test`.
-`tpt-pdk` is a pure-data crate (no internal deps) consumed by `tpt-layout`, `tpt-place`, and `tpt-drc`.
-`tpt-layout` defines the physical layout model shared between `tpt-place` and `tpt-drc`.
+See [`AGENTS.md`](AGENTS.md#workspace-layout-27-crates) for the full, kept-up-to-date crate table
+(27 tool/library crates plus the `tpt-app` desktop IDE and the `benches` dev-only crate) and the
+[key dependency chains](AGENTS.md#key-dependency-chains) between them. Keeping a single source of
+truth here avoids the two tables drifting out of sync, as they previously did.
 
 ## Entry points
 
-- **`silica-cli`** (`silica` binary): the main Silica frontend. Subcommands: `parse`, `check`, `build --backend verilog|tptir`.
+- **`silica-cli`** (`silica` binary): the main Silica frontend. Subcommands: `parse`, `check`, `build --backend verilog|tptir`, `new <name> --template counter|fifo|uart|blank`.
 - Each `tpt-*` tool crate also has its own `main.rs` binary.
 - `silica build --backend tptir` produces `.tptir` bincode files consumed by `tpt-synth`/`tpt-sim`/`tpt-test`.
 - `tpt-place` takes synthesized `.tptir` and produces a physical layout (with `--layout-out` for GDSII).

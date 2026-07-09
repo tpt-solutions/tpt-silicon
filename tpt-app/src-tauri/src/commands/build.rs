@@ -163,7 +163,7 @@ pub fn run_tpt_sim(tptir_file: String, vcd_output: Option<String>) -> Result<Str
     let path = std::path::Path::new(&tptir_file);
     let dir = path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
 
-    let mut args = vec![&tptir_file];
+    let mut args: Vec<&str> = vec![&tptir_file];
     let out_str;
     if let Some(ref out) = vcd_output {
         out_str = out.clone();
@@ -203,7 +203,7 @@ pub fn run_full_build(
 ) -> Result<BuildResult, String> {
     let mut steps = Vec::new();
     let mut findings = Vec::new();
-    let mut output_files = Vec::new();
+    let output_files = Vec::new();
     let mut overall_success = true;
 
     let all_steps = vec![

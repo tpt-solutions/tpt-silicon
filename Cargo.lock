@@ -3765,6 +3765,7 @@ dependencies = [
  "silica-tptir",
  "silica-typecheck",
  "silica-verilog",
+ "tempfile",
  "toml 0.8.2",
  "tpt-ir",
 ]

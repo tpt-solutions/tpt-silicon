@@ -52,18 +52,22 @@ pub struct DetailedDep {
 pub struct BuildConfig {
     #[serde(default = "default_target")]
     pub target: String,
-    #[serde(default)]
-    pub optimization: u32,
+    #[serde(default = "default_optimization")]
+    pub optimization: String,
 }
 
 impl Default for BuildConfig {
     fn default() -> Self {
-        BuildConfig { target: default_target(), optimization: 0 }
+        BuildConfig { target: default_target(), optimization: default_optimization() }
     }
 }
 
 fn default_target() -> String {
-    "release".to_string()
+    "skywater-130nm".to_string()
+}
+
+fn default_optimization() -> String {
+    "area".to_string()
 }
 
 impl Manifest {
@@ -203,6 +207,8 @@ assert_cmd = "2.0"
         assert_eq!(manifest.package.name, "test-project");
         assert_eq!(manifest.package.version, "0.1.0");
         assert!(manifest.dependencies.is_empty());
+        assert_eq!(manifest.build.target, "skywater-130nm");
+        assert_eq!(manifest.build.optimization, "area");
     }
 
     #[test]
