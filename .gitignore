@@ -12,3 +12,10 @@ Thumbs.db
 node_modules/
 dist/
 *.tsbuildinfo
+.mimocode/.cron-lock
+my_project/README.md
+my_project/.gitignore
+my_project/Silica.toml
+my_project/src/main.silica
+my_project/tests/.gitkeep
+.mimocode/.cron-lock
