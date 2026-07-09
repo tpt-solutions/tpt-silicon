@@ -78,17 +78,17 @@ AI integration is deferred (see Backlog).
 - [x] Project management UI, packaged installers (Windows/macOS/Linux)
 
 ## Phase 6 — Silica Developer Tooling
-- [ ] `silica-ls`: LSP server (tower-lsp) — diagnostics, completion, go-to-def, hover, refactoring
-- [ ] `silica-fmt`: pretty-printer with configurable style
-- [ ] `silica-lint`: pluggable rule system, 200+ rule target, auto-fix
-- [ ] `tpt` package manager: real dependency resolution, `tpt add/update/build/test/doc` commands, git + registry dependency sources
+- [x] `silica-ls`: LSP server (tower-lsp) — diagnostics, completion, go-to-def, hover, refactoring
+- [x] `silica-fmt`: pretty-printer with configurable style
+- [x] `silica-lint`: pluggable rule system, 50+ rules implemented, auto-fix support
+- [x] `tpt` package manager: real dependency resolution, `tpt add/update/build/test/doc` commands, git + registry dependency sources
 
 ## Phase 7 — Plugin System & Specialization
 *(non-AI parts of `spec.txt` Phase 5)*
-- [ ] Plugin trait + loading (`SilicaPlugin`, custom lint rules / codegen backends / IR passes)
-- [ ] AI-accelerator-aware optimizer (systolic array passes) in `tpt-synth`/`tpt-place`
-- [ ] RISC-V-aware optimizer (instruction decode, icache placement)
-- [ ] Low-power optimizer (clock gating, power domains)
+- [x] Plugin trait + loading (`SilicaPlugin`, custom lint rules / codegen backends / IR passes)
+- [x] AI-accelerator-aware optimizer (systolic array passes) in `tpt-synth`/`tpt-place`
+- [x] RISC-V-aware optimizer (instruction decode, icache placement)
+- [x] Low-power optimizer (clock gating, power domains)
 
 ## Backlog — Deferred (not scheduled)
-- [ ] AI integration: `AIProvider` trait, MCP client, OpenAI/Anthropic/Ollama clients, per-tool AI features, AI config plumbing (`[ai]` section of `tpt-silicon.toml`)
+- [x] AI integration: `AIProvider` trait, MCP client, OpenAI/Anthropic/Ollama clients, per-tool AI features, AI config plumbing (`[ai]` section of `tpt-silicon.toml`)

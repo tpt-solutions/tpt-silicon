@@ -469,7 +469,16 @@ impl Parser {
     /// declared bare port name and filling in its direction/type.
     fn parse_non_ansi_port_decl(&mut self, ports: &mut [PortDecl]) {
         let start = self.peek_span();
-        let dir = self.parse_direction().unwrap();
+        let dir = match self.parse_direction() {
+            Some(d) => d,
+            None => {
+                self.error(format!(
+                    "expected direction (input/output/inout), found {}",
+                    self.describe_current()
+                ));
+                Direction::Input
+            }
+        };
         let ty = self.parse_data_type();
         loop {
             let name = self.expect_ident();

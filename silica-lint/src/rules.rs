@@ -242,10 +242,6 @@ pub fn all_rules() -> Vec<Rule> {
 
 // ---- Helpers ----
 
-fn items(ast: &Ast) -> impl Iterator<Item = &Item> {
-    ast.items.iter()
-}
-
 fn modules(ast: &Ast) -> impl Iterator<Item = &ModuleDef> {
     ast.items.iter().filter_map(|i| match i {
         Item::Module(m) => Some(m),
@@ -622,17 +618,15 @@ fn unused_variable(ctx: &LintCtx) -> Vec<Finding> {
         let used = collect_used_names(m);
         for name in declared.iter() {
             if !used.contains(name) && !is_port(m, name) {
-                if let Some(stmt) =
+                if let Some(Stmt::Let { span, .. }) =
                     m.body.iter().find(|s| matches!(s, Stmt::Let { name: n, .. } if n == name))
                 {
-                    if let Stmt::Let { span, .. } = stmt {
-                        out.push(ctx.finding(
-                            "unused-variable",
-                            Severity::Warning,
-                            *span,
-                            format!("variable `{name}` is declared but never read"),
-                        ));
-                    }
+                    out.push(ctx.finding(
+                        "unused-variable",
+                        Severity::Warning,
+                        *span,
+                        format!("variable `{name}` is declared but never read"),
+                    ));
                 }
             }
         }
@@ -1337,21 +1331,21 @@ fn chained_comparisons(ctx: &LintCtx) -> Vec<Finding> {
         for stmt in &m.body {
             visit_exprs_in_stmt(stmt, &mut |e| {
                 if let ExprKind::Binary { op, rhs, .. } = &e.kind {
-                    if matches!(op, BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge) {
-                        if matches!(
+                    if matches!(op, BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge)
+                        && matches!(
                             &rhs.kind,
                             ExprKind::Binary {
                                 op: BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge,
                                 ..
                             }
-                        ) {
-                            out.push(ctx.finding(
-                                "chained-comparisons",
-                                Severity::Error,
-                                e.span,
-                                "chained comparisons are not valid Silica; use `&&` to combine",
-                            ));
-                        }
+                        )
+                    {
+                        out.push(ctx.finding(
+                            "chained-comparisons",
+                            Severity::Error,
+                            e.span,
+                            "chained comparisons are not valid Silica; use `&&` to combine",
+                        ));
                     }
                 }
             });

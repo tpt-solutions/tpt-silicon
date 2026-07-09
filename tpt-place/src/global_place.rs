@@ -125,7 +125,7 @@ mod tests {
     fn places_five_cells() {
         let m = module_with_cells();
         let pdk = tpt_pdk::Sky130Hd;
-        let mut layout = Layout::new("test", Rect::new(0, 0, 50000, 50000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 50000, 50000), 2720);
         global_place(&m, &mut layout, &pdk).unwrap();
         assert_eq!(layout.placements.len(), 5);
         // All cells should be within die bounds

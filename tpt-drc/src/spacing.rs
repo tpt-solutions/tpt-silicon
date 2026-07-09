@@ -83,7 +83,7 @@ mod tests {
 
     #[test]
     fn catches_spacing_violation() {
-        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         // Two wires on M1, only 50nm apart (< 140nm minimum)
         layout.routing.wires.push(Wire { net: 0, layer: 68, rect: Rect::new(0, 0, 1000, 200) });
         layout.routing.wires.push(Wire {
@@ -99,7 +99,7 @@ mod tests {
 
     #[test]
     fn passes_spaced_wires() {
-        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         // Two wires on M1, 200nm apart (> 140nm minimum)
         layout.routing.wires.push(Wire { net: 0, layer: 68, rect: Rect::new(0, 0, 1000, 200) });
         layout.routing.wires.push(Wire {

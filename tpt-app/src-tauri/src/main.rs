@@ -30,11 +30,14 @@ fn main() {
             // Simulation
             commands::simulation::parse_vcd_signals,
             commands::simulation::read_vcd_values,
+            commands::simulation::read_vcd_time_range,
             commands::simulation::load_tptir_info,
             // Layout
             commands::layout::load_layout,
             commands::layout::run_drc_check,
             commands::layout::get_cell_library,
+            // Tool detection
+            commands::tools::check_tools,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

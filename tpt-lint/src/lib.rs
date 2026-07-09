@@ -2,7 +2,7 @@ pub mod engine;
 pub mod rules;
 mod walk;
 
-pub use engine::{lint, Finding, LintCtx, Rule, Severity};
+pub use engine::{lint, Finding, Fix, LintCtx, Rule, Severity};
 pub use rules::all_rules;
 
 #[cfg(test)]
@@ -113,4 +113,22 @@ mod tests {
         let errors: Vec<_> = findings.iter().filter(|f| f.severity == Severity::Error).collect();
         assert!(errors.is_empty(), "unexpected error-level findings: {errors:?}");
     }
+}
+
+/// AI-enhanced linting: runs standard rules, then optionally queries an AI
+/// provider for additional suggestions.
+#[cfg(feature = "ai")]
+pub fn lint_with_ai(
+    src: &str,
+    filename: &str,
+    provider: &dyn tpt_ai::AIProvider,
+) -> (Vec<Finding>, Vec<tpt_ai::AnalysisIssue>) {
+    let (file, diags) = tpt_parse::parse(src);
+    let ctx = LintCtx::new(&file, src, filename);
+    let rules = all_rules();
+    let findings = lint(&ctx, &rules);
+
+    let ai_issues = provider.analyze(src).ok().map(|r| r.issues).unwrap_or_default();
+
+    (findings, ai_issues)
 }

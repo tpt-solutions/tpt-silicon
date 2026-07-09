@@ -74,15 +74,14 @@ pub fn run_lint(project_root: String, files: Vec<String>) -> Result<Vec<LintFind
 
     for file in &files {
         let path = std::path::Path::new(&project_root).join(file);
-        let source = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
 
-        let (_, stdout, stderr) = run_tool(
+        let (_, stdout, _stderr) = run_tool(
             "tpt-lint",
             &["--json", &path.to_string_lossy()],
             &project_root,
         )?;
 
-        if !stderr.is_empty() && !stdout.is_empty() {
+        if !stdout.is_empty() {
             if let Ok(reports) = serde_json::from_str::<Vec<serde_json::Value>>(&stdout) {
                 for report in &reports {
                     if let Some(findings) = report.get("findings").and_then(|f| f.as_array()) {
@@ -211,6 +210,10 @@ pub fn run_full_build(
         (BuildStep::Parse, "parse"),
         (BuildStep::TypeCheck, "check"),
         (BuildStep::Lint, "lint"),
+        (BuildStep::Synth, "synth"),
+        (BuildStep::Simulate, "sim"),
+        (BuildStep::Test, "test"),
+        (BuildStep::Drc, "drc"),
     ];
 
     for (step, _label) in &all_steps {
@@ -231,7 +234,7 @@ pub fn run_full_build(
                     .map_err(|e| e.to_string())?
                     .filter_map(|e| e.ok())
                     .map(|e| e.path())
-                    .filter(|p| p.extension().map_or(false, |ext| ext == "v" || ext == "sv"))
+                    .filter(|p| p.extension().map_or(false, |ext| ext == "silica"))
                     .map(|p| p.file_name().unwrap().to_string_lossy().to_string())
                     .collect();
                 run_lint(project_root.clone(), silica_files).map(|f| {
@@ -239,7 +242,54 @@ pub fn run_full_build(
                     format!("{} findings", findings.len())
                 })
             }
-            _ => Ok("skipped".to_string()),
+            BuildStep::Synth => {
+                match run_tool("tpt-synth", &[&main_file], &project_root) {
+                    Ok((success, stdout, stderr)) => {
+                        if success {
+                            Ok(stdout)
+                        } else {
+                            Err(stderr)
+                        }
+                    }
+                    Err(e) => Ok(format!("skipped: {}", e)),
+                }
+            }
+            BuildStep::Simulate => {
+                match run_tool("tpt-sim", &[&main_file], &project_root) {
+                    Ok((success, stdout, stderr)) => {
+                        if success {
+                            Ok(stdout)
+                        } else {
+                            Err(stderr)
+                        }
+                    }
+                    Err(e) => Ok(format!("skipped: {}", e)),
+                }
+            }
+            BuildStep::Test => {
+                match run_tool("tpt-test", &[&main_file], &project_root) {
+                    Ok((success, stdout, stderr)) => {
+                        if success {
+                            Ok(stdout)
+                        } else {
+                            Err(stderr)
+                        }
+                    }
+                    Err(e) => Ok(format!("skipped: {}", e)),
+                }
+            }
+            BuildStep::Drc => {
+                match run_tool("tpt-drc", &[&main_file], &project_root) {
+                    Ok((success, stdout, stderr)) => {
+                        if success {
+                            Ok(stdout)
+                        } else {
+                            Err(stderr)
+                        }
+                    }
+                    Err(e) => Ok(format!("skipped: {}", e)),
+                }
+            }
         };
         let duration = start.elapsed().as_millis() as u64;
 

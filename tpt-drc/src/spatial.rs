@@ -97,7 +97,7 @@ mod tests {
     use tpt_layout::routing::Wire;
 
     fn layout_with_two_wires() -> Layout {
-        let mut layout = Layout::new("test", Rect::new(0, 0, 50000, 50000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 50000, 50000), 2720);
         layout.placements.push(CellPlacement {
             instance_name: "u0".into(),
             cell_name: "sky130_fd_sc_hd__inv_1".into(),

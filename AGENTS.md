@@ -20,7 +20,7 @@ cargo clippy --workspace --all-targets -- -D warnings  # CI denies warnings
 
 CI runs in this order: fmt → clippy → build → test. All must pass.
 
-## Workspace layout (20 crates)
+## Workspace layout (27 crates)
 
 **Silica frontend** (built first — produces Verilog + TPT IR consumed by Silicon tools):
 
@@ -50,6 +50,8 @@ CI runs in this order: fmt → clippy → build → test. All must pass.
 | `tpt-layout` | Physical layout model (geometry, placement, routing, GDSII I/O) |
 | `tpt-place` | Placement & routing engine (floorplan, global/local place, CTS, power grid) |
 | `tpt-drc` | Design rule checker (R-tree spatial index, width/spacing/enclosure/antenna/density, LVS) |
+| `tpt-plugin` | Plugin system: `Pass`/`PlacePass`/`LintRule` traits, `PluginRegistry`, built-in specialized optimizers |
+| `tpt-ai` | Optional AI integration: `AIProvider` trait, Ollama/OpenAI/OpenRouter/Anthropic/MCP clients |
 | `benches` | Criterion benchmarks for synth/sim on example designs |
 
 ## Key dependency chains
@@ -59,11 +61,17 @@ silica-parse → silica-typecheck → silica-ir → silica-verilog
                                                 silica-tptir → tpt-ir → tpt-synth → tpt-sim → tpt-test
                                                                           ↓
                                                                 tpt-pdk → tpt-layout → tpt-place → tpt-drc
+                                                                          ↓
+                                                                    tpt-plugin (Pass/PlacePass traits, specialized optimizers)
 ```
 
-`tpt-synth` is the central hub — it depends on `tpt-ir` and feeds `tpt-sim` and `tpt-test`.
-`tpt-pdk` is a pure-data crate (no internal deps) consumed by `tpt-layout`, `tpt-place`, and `tpt-drc`.
-`tpt-layout` defines the physical layout model shared between `tpt-place` and `tpt-drc`.
+`tpt-synth` is the central hub — it depends on `tpt-ir` and `tpt-plugin`, and feeds `tpt-sim` and `tpt-test`.
+`tpt-place` depends on `tpt-plugin` for extensible placement passes.
+`tpt-plugin` depends on `tpt-ir`, `tpt-pdk`, and `tpt-layout` for the trait definitions and built-in passes.
+`tpt-pdk` is a pure-data crate (no internal deps) consumed by `tpt-layout`, `tpt-place`, `tpt-drc`, and `tpt-plugin`.
+`tpt-layout` defines the physical layout model shared between `tpt-place`, `tpt-drc`, and `tpt-plugin`.
+
+`tpt-ai` is **optional** and feature-gated. Enable per-crate via `features = ["ai"]` or per-provider via `features = ["ollama"]` / `features = ["openai"]` / etc. All tools work without it.
 
 ## Entry points
 

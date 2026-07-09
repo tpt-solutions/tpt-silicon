@@ -546,7 +546,9 @@ fn lower_enum_literal(path: &[String], fields: &[(String, &p::Expr)], ctx: &Lowe
     else {
         return IrExpr::IntLit(0, IrType::Bit);
     };
-    let variant = layout.variants.iter().find(|v| v.name == variant_name).unwrap();
+    let Some(variant) = layout.variants.iter().find(|v| v.name == variant_name) else {
+        return IrExpr::IntLit(0, IrType::Bit);
+    };
     let disc = IrExpr::IntLit(
         variant.discriminant as i128,
         IrType::UInt(layout.discriminant_width.max(1)),

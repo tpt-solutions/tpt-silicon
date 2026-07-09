@@ -81,9 +81,7 @@ pub fn resolve_dependencies(
         }
 
         if visiting.contains(&name) {
-            let mut chain = Vec::new();
-            chain.push(name.clone());
-            return Err(ResolveError::CircularDependency(chain));
+            return Err(ResolveError::CircularDependency(vec![name.clone()]));
         }
 
         visiting.insert(name.clone());
@@ -124,7 +122,7 @@ fn resolve_single(
                 let manifest_path = local_path.join("Silica.toml");
                 if manifest_path.exists() {
                     let manifest =
-                        Manifest::load(&manifest_path).map_err(|e| ResolveError::ParseError(e))?;
+                        Manifest::load(&manifest_path).map_err(ResolveError::ParseError)?;
                     return Ok(ResolvedDep {
                         name: name.to_string(),
                         version: manifest.package.version.clone(),
@@ -154,7 +152,7 @@ fn resolve_single(
                 let manifest_path = dep_path.join("Silica.toml");
                 if manifest_path.exists() {
                     let manifest =
-                        Manifest::load(&manifest_path).map_err(|e| ResolveError::ParseError(e))?;
+                        Manifest::load(&manifest_path).map_err(ResolveError::ParseError)?;
                     return Ok(ResolvedDep {
                         name: name.to_string(),
                         version: manifest.package.version.clone(),
@@ -214,8 +212,8 @@ pub fn version_satisfies(version: &str, constraint: &str) -> bool {
     }
 
     // Caret range (^1.2.3 allows >=1.2.3, <2.0.0)
-    if constraint.starts_with('^') {
-        let base = parse_ver(&constraint[1..]);
+    if let Some(stripped) = constraint.strip_prefix('^') {
+        let base = parse_ver(stripped);
         if base.len() >= 2 && ver.len() >= base.len() {
             for i in 0..base.len() {
                 if ver[i] != base[i] {
@@ -227,8 +225,8 @@ pub fn version_satisfies(version: &str, constraint: &str) -> bool {
     }
 
     // Tilde range (~1.2.3 allows >=1.2.3, <1.3.0)
-    if constraint.starts_with('~') {
-        let base = parse_ver(&constraint[1..]);
+    if let Some(stripped) = constraint.strip_prefix('~') {
+        let base = parse_ver(stripped);
         if base.len() >= 2 && ver.len() >= 2 {
             return ver[0] == base[0] && ver[1] >= base[1];
         }

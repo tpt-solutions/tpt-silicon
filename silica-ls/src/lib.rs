@@ -280,9 +280,9 @@ impl LanguageServer for Backend {
         for item in &ast.items {
             match item {
                 Item::Module(m) if m.name == ident => {
-                    let range = self.span_to_range(uri, m.span).unwrap_or_else(|| {
-                        Range::new(Position::new(0, 0), Position::new(0, 0))
-                    });
+                    let range = self
+                        .span_to_range(uri, m.span)
+                        .unwrap_or_else(|| Range::new(Position::new(0, 0), Position::new(0, 0)));
                     return Ok(Some(GotoDefinitionResponse::Scalar(Location::new(
                         uri.clone(),
                         range,
@@ -315,18 +315,18 @@ impl LanguageServer for Backend {
                     }
                 }
                 Item::Enum(e) if e.name == ident => {
-                    let range = self.span_to_range(uri, e.span).unwrap_or_else(|| {
-                        Range::new(Position::new(0, 0), Position::new(0, 0))
-                    });
+                    let range = self
+                        .span_to_range(uri, e.span)
+                        .unwrap_or_else(|| Range::new(Position::new(0, 0), Position::new(0, 0)));
                     return Ok(Some(GotoDefinitionResponse::Scalar(Location::new(
                         uri.clone(),
                         range,
                     ))));
                 }
                 Item::Struct(s) if s.name == ident => {
-                    let range = self.span_to_range(uri, s.span).unwrap_or_else(|| {
-                        Range::new(Position::new(0, 0), Position::new(0, 0))
-                    });
+                    let range = self
+                        .span_to_range(uri, s.span)
+                        .unwrap_or_else(|| Range::new(Position::new(0, 0), Position::new(0, 0)));
                     return Ok(Some(GotoDefinitionResponse::Scalar(Location::new(
                         uri.clone(),
                         range,

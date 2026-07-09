@@ -1,11 +1,14 @@
-use crate::engine::{Finding, LintCtx, Rule, Severity};
+use crate::engine::{Finding, Fix, LintCtx, Rule, Severity};
 use crate::walk::*;
 use std::collections::{HashMap, HashSet};
 use tpt_parse::ast::*;
 
 macro_rules! rule {
     ($fn_name:ident, $id:literal, $desc:literal, $sev:expr) => {
-        Rule { id: $id, description: $desc, default_severity: $sev, check: $fn_name }
+        Rule { id: $id, description: $desc, default_severity: $sev, check: $fn_name, fix: None }
+    };
+    ($fn_name:ident, $id:literal, $desc:literal, $sev:expr, fix: $fix_fn:ident) => {
+        Rule { id: $id, description: $desc, default_severity: $sev, check: $fn_name, fix: Some($fix_fn) }
     };
 }
 
@@ -90,12 +93,13 @@ pub fn all_rules() -> Vec<Rule> {
             "case without default in combinational block may infer a latch",
             Severity::Warning
         ),
-        rule!(empty_module_body, "empty-module-body", "module has no body items", Severity::Info),
+        rule!(empty_module_body, "empty-module-body", "module has no body items", Severity::Info, fix: fix_empty_module_body),
         rule!(
             duplicate_port_name,
             "duplicate-port-name",
             "duplicate port name in module header",
-            Severity::Error
+            Severity::Error,
+            fix: fix_duplicate_port_name
         ),
         rule!(
             duplicate_parameter_name,
@@ -204,9 +208,10 @@ pub fn all_rules() -> Vec<Rule> {
             trailing_whitespace,
             "trailing-whitespace",
             "line has trailing whitespace",
-            Severity::Info
+            Severity::Info,
+            fix: fix_trailing_whitespace
         ),
-        rule!(tab_character, "tab-character", "line contains a tab character", Severity::Info),
+        rule!(tab_character, "tab-character", "line contains a tab character", Severity::Info, fix: fix_tab_character),
         rule!(
             mixed_line_endings,
             "mixed-line-endings",
@@ -1436,6 +1441,62 @@ fn no_trailing_newline(ctx: &LintCtx) -> Vec<Finding> {
         )]
     } else {
         Vec::new()
+    }
+}
+
+// ---- Auto-fix functions ----
+
+/// Tab width used when replacing tab characters (configurable via env in future).
+const TAB_WIDTH: usize = 4;
+
+fn fix_trailing_whitespace(_source: &str, finding: &Finding) -> Option<Fix> {
+    let start = finding.span.start;
+    let end = finding.span.end;
+    Some(Fix { start, end, replacement: String::new() })
+}
+
+fn fix_tab_character(source: &str, finding: &Finding) -> Option<Fix> {
+    let start = finding.span.start as usize;
+    let end = finding.span.end as usize;
+    let line_text = &source[start..end];
+    let fixed = line_text.replace('\t', &" ".repeat(TAB_WIDTH));
+    Some(Fix { start: start as u32, end: end as u32, replacement: fixed })
+}
+
+fn fix_empty_module_body(source: &str, finding: &Finding) -> Option<Fix> {
+    // The span covers the entire module. We need to find the `endmodule` keyword
+    // and insert a TODO comment before it.
+    let module_text = &source[finding.span.start as usize..finding.span.end as usize];
+    // Find "endmodule" (case-insensitive would be nice but Verilog keywords are lowercase)
+    let endmod_pos = module_text.rfind("endmodule")?;
+    let insert_offset = finding.span.start as usize + endmod_pos;
+    // Determine indentation: use the indentation of the endmodule line
+    let before_endmod = &source[..insert_offset];
+    let line_start = before_endmod.rfind('\n').map(|p| p + 1).unwrap_or(0);
+    let indent = &source[line_start..insert_offset];
+    Some(Fix {
+        start: insert_offset as u32,
+        end: insert_offset as u32,
+        replacement: format!("{}// TODO: implement\n    ", indent),
+    })
+}
+
+fn fix_duplicate_port_name(source: &str, finding: &Finding) -> Option<Fix> {
+    // The span covers the duplicate port declaration. We need to rename the port
+    // by appending `_2` to its name.
+    let span_text = &source[finding.span.start as usize..finding.span.end as usize];
+    // Extract the port name from the message: `duplicate port `{name}``
+    let name = finding.message.trim_start_matches("duplicate port `").trim_end_matches('`');
+    // Replace the first occurrence of the name with name_2 in the span
+    if let Some(pos) = span_text.find(name) {
+        let abs_start = finding.span.start as usize + pos;
+        Some(Fix {
+            start: abs_start as u32,
+            end: (abs_start + name.len()) as u32,
+            replacement: format!("{name}_2"),
+        })
+    } else {
+        None
     }
 }
 

@@ -248,7 +248,7 @@ impl<'a> Printer<'a> {
             TypeExpr::Reset => "Reset".to_string(),
             TypeExpr::UInt(w) => format!("u{w}"),
             TypeExpr::IInt(w) => format!("i{w}"),
-            TypeExpr::Fixed(hi, lo) => format!("fixed<{hi},{lo}>"),
+            TypeExpr::Fixed(hi, lo) => format!("Fixed<{hi},{lo}>"),
             TypeExpr::Array(inner, len) => {
                 format!("{}[{}]", self.type_expr(inner), self.expr(len, true))
             }

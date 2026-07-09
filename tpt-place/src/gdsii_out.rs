@@ -20,7 +20,7 @@ mod tests {
 
     #[test]
     fn exports_gdsii_file() {
-        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         layout.placements.push(CellPlacement {
             instance_name: "u0".into(),
             cell_name: "sky130_fd_sc_hd__inv_1".into(),

@@ -27,6 +27,8 @@ pub struct LayoutMetadata {
 pub struct Layout {
     pub name: String,
     pub die_area: Rect,
+    /// Standard cell row height in nanometers (from PDK site_height_nm).
+    pub row_height: i64,
     pub placements: Vec<CellPlacement>,
     pub routing: RoutingState,
     pub connectivity: NetConnectivity,
@@ -34,10 +36,11 @@ pub struct Layout {
 }
 
 impl Layout {
-    pub fn new(name: impl Into<String>, die_area: Rect) -> Self {
+    pub fn new(name: impl Into<String>, die_area: Rect, row_height: i64) -> Self {
         Self {
             name: name.into(),
             die_area,
+            row_height,
             placements: Vec::new(),
             routing: RoutingState::new(),
             connectivity: NetConnectivity::new(0),
@@ -51,7 +54,7 @@ impl Layout {
         let placed_area: i64 = self
             .placements
             .iter()
-            .map(|c| c.width * 2720) // width * row_height
+            .map(|c| c.width * self.row_height)
             .sum();
         self.metadata.total_area_nm2 = placed_area.max(0) as u128;
         self.metadata.utilisation = if self.die_area.area() > 0 {
@@ -68,7 +71,7 @@ mod tests {
 
     #[test]
     fn layout_creation() {
-        let layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         assert_eq!(layout.name, "test");
         assert!(layout.placements.is_empty());
     }

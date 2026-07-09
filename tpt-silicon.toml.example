@@ -1,0 +1,121 @@
+# tpt-silicon.toml — TPT Silicon project configuration
+#
+# Copy this file to tpt-silicon.toml and customize for your project.
+# All fields are optional; missing values use sensible defaults.
+# Lines starting with '#' are comments.
+
+# ─────────────────────────────────────────────────────────────────────
+# AI integration (requires feature flag: --features ai)
+# ─────────────────────────────────────────────────────────────────────
+[ai]
+# Master switch — set to false to disable all AI features.
+enabled = false
+
+# Provider type. Supported values:
+#   "ollama"     — local Ollama server (no API key needed)
+#   "openai"     — OpenAI API (gpt-4o, etc.)
+#   "openrouter" — OpenRouter (multi-provider gateway)
+#   "anthropic"  — Anthropic API (Claude models)
+#   "mcp"        — Model Context Protocol server
+type = "ollama"
+
+# API endpoint URL.
+# Ollama default:   http://localhost:11434
+# OpenAI default:   https://api.openai.com/v1
+# Anthropic default: https://api.anthropic.com
+endpoint = "http://localhost:11434"
+
+# Model name (provider-specific).
+# Ollama:     llama3, mistral, codellama, ...
+# OpenAI:     gpt-4o, gpt-4o-mini, ...
+# Anthropic:  claude-sonnet-4-20250514, claude-opus-4-20250514, ...
+model = "llama3"
+
+# API key (required for cloud providers, optional for local providers).
+# You can also set the AI_API_KEY environment variable.
+# api_key = "sk-your-api-key-here"
+
+# Per-feature enable flags.
+[ai.features]
+# Auto-complete code suggestions in the editor.
+code_completion = true
+# AI-powered lint suggestions beyond static rules.
+lint_suggestions = true
+# AI-assisted testbench generation.
+test_generation = false
+# AI-generated documentation for modules.
+documentation = false
+# AI analysis of simulation waveforms.
+waveform_analysis = false
+
+# ─────────────────────────────────────────────────────────────────────
+# Linter (tpt-lint / silica-lint)
+# ─────────────────────────────────────────────────────────────────────
+[lint]
+# List of rule IDs to enable. If omitted, all built-in rules run.
+# Uncomment specific rules to restrict the set.
+# enabled_rules = [
+#   "module-naming",
+#   "port-naming",
+#   "parameter-uppercase",
+#   "instance-naming",
+#   "short-signal-name",
+#   "clock-naming",
+#   "reset-naming",
+#   "combinational-latch",
+#   "incomplete-sensitivity",
+#   "unused-signal",
+#   "width-mismatch",
+#   "unused-instance-port",
+#   "duplicate-port",
+#   "blocking-in-seq",
+#   "initial-block",
+#   "case-default",
+#   "latch-inferred",
+#   "unused-param",
+#   "generate-label",
+#   "case-enumeration",
+# ]
+
+# Override default severity for specific rules.
+# Valid values: "Info", "Warning", "Error".
+# [lint.severity]
+# "unused-signal"    = "Warning"
+# "width-mismatch"   = "Error"
+# "module-naming"    = "Info"
+
+# Maximum line length reported by the linter (0 = unlimited).
+max_line_length = 0
+
+# ─────────────────────────────────────────────────────────────────────
+# Formatter (tpt-fmt / silica-fmt)
+# ─────────────────────────────────────────────────────────────────────
+[fmt]
+# Number of spaces per indentation level.
+indent_width = 4
+
+# Use tabs instead of spaces for indentation.
+use_tabs = false
+
+# Maximum line width before the formatter wraps or warns.
+max_line_width = 100
+
+# Convert Verilog-2005 `always @*` / `always @(posedge ...)` blocks
+# to SystemVerilog `always_comb` / `always_ff` equivalents.
+modernize_always = false
+
+# ─────────────────────────────────────────────────────────────────────
+# Build / synthesis (silica build)
+# ─────────────────────────────────────────────────────────────────────
+[build]
+# Target PDK for synthesis and place-and-route.
+# Supported values: "skywater-130nm", "asap7" (more TBD).
+target = "skywater-130nm"
+
+# Optimization goal during synthesis.
+# Supported values: "area", "speed", "power".
+optimization = "area"
+
+# Backend for code generation (silica build --backend).
+# Supported values: "verilog", "tptir".
+# backend = "verilog"

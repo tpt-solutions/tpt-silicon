@@ -23,9 +23,12 @@ members = [
     "tpt-layout",
     "tpt-place",
     "tpt-drc",
+    "tpt-plugin",
+    "tpt-ai",
     "tpt-pkg",
     "benches",
     "tpt-app",
+    "tpt-app/src-tauri",
 ]
 
 [workspace.package]
@@ -54,6 +57,8 @@ tpt-pdk = { path = "tpt-pdk" }
 tpt-layout = { path = "tpt-layout" }
 tpt-place = { path = "tpt-place" }
 tpt-drc = { path = "tpt-drc" }
+tpt-plugin = { path = "tpt-plugin" }
+tpt-ai = { path = "tpt-ai" }
 tpt-pkg = { path = "tpt-pkg" }
 
 # External dependencies
@@ -63,6 +68,7 @@ serde_json = "1"
 logos = "0.14"
 thiserror = "1.0"
 toml = "0.8"
+ureq = "2.12"
 
 [workspace.lints.clippy]
 all = "warn"

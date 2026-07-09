@@ -65,7 +65,7 @@ mod tests {
 
     #[test]
     fn passes_enclosed_via() {
-        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         // Wire on M1 enclosing the via
         layout.routing.wires.push(Wire { net: 0, layer: 68, rect: Rect::new(0, 0, 1000, 1000) });
         layout.routing.vias.push(Via {
@@ -81,7 +81,7 @@ mod tests {
 
     #[test]
     fn catches_unenclosed_via() {
-        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         // Via with no enclosing M1 wire
         layout.routing.vias.push(Via {
             net: 0,

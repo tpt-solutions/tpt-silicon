@@ -106,9 +106,7 @@ fn cmd_init(name: &str) -> ExitCode {
             let _ = std::fs::create_dir_all("tests");
 
             // Create a basic main.silica file
-            let main_content = format!(
-                "module Main(clk: Clock) {{\n    let counter = Reg<u8>(0);\n\n    on clk.rising {{\n        counter.write(counter.read() + 1);\n    }}\n}}\n"
-            );
+            let main_content = "module Main(clk: Clock) {\n    let counter = Reg<u8>(0);\n\n    on clk.rising {\n        counter.write(counter.read() + 1);\n    }\n}\n".to_string();
             let _ = std::fs::write("src/main.silica", main_content);
 
             ExitCode::SUCCESS
@@ -129,6 +127,17 @@ fn cmd_add(name: &str, spec_str: &str) -> ExitCode {
         }
     };
 
+    let parent = match manifest_path.parent() {
+        Some(p) => p.to_path_buf(),
+        None => {
+            eprintln!(
+                "error: cannot determine project root from {}",
+                manifest_path.display()
+            );
+            return ExitCode::FAILURE;
+        }
+    };
+
     let mut manifest = match Manifest::load(&manifest_path) {
         Ok(m) => m,
         Err(e) => {
@@ -139,8 +148,7 @@ fn cmd_add(name: &str, spec_str: &str) -> ExitCode {
 
     let spec = if spec_str == "latest" || spec_str == "*" {
         DependencySpec::Version("*".to_string())
-    } else if spec_str.starts_with("git+") {
-        let url = &spec_str[4..];
+    } else if let Some(url) = spec_str.strip_prefix("git+") {
         DependencySpec::Detailed(DetailedDep {
             version: None,
             git: Some(url.to_string()),
@@ -165,10 +173,10 @@ fn cmd_add(name: &str, spec_str: &str) -> ExitCode {
         Ok(()) => {
             println!("added `{name}` = \"{spec_str}\"");
             // Update lockfile
-            match resolve_dependencies(&manifest, manifest_path.parent().unwrap()) {
+            match resolve_dependencies(&manifest, &parent) {
                 Ok(resolved) => {
                     let lockfile = Lockfile::from_resolved(&resolved.deps);
-                    let lock_path = manifest_path.parent().unwrap().join("Silica.lock");
+                    let lock_path = parent.join("Silica.lock");
                     let _ = lockfile.save(&lock_path);
                     println!("updated lockfile");
                 }
@@ -228,6 +236,17 @@ fn cmd_update(name: &str) -> ExitCode {
         }
     };
 
+    let parent = match manifest_path.parent() {
+        Some(p) => p.to_path_buf(),
+        None => {
+            eprintln!(
+                "error: cannot determine project root from {}",
+                manifest_path.display()
+            );
+            return ExitCode::FAILURE;
+        }
+    };
+
     let manifest = match Manifest::load(&manifest_path) {
         Ok(m) => m,
         Err(e) => {
@@ -242,10 +261,10 @@ fn cmd_update(name: &str) -> ExitCode {
         println!("updating `{name}`...");
     }
 
-    match resolve_dependencies(&manifest, manifest_path.parent().unwrap()) {
+    match resolve_dependencies(&manifest, &parent) {
         Ok(resolved) => {
             let lockfile = Lockfile::from_resolved(&resolved.deps);
-            let lock_path = manifest_path.parent().unwrap().join("Silica.lock");
+            let lock_path = parent.join("Silica.lock");
             match lockfile.save(&lock_path) {
                 Ok(()) => {
                     println!("updated {} dependencies", resolved.deps.len());
@@ -273,6 +292,17 @@ fn cmd_build(_release: bool) -> ExitCode {
         }
     };
 
+    let parent = match manifest_path.parent() {
+        Some(p) => p.to_path_buf(),
+        None => {
+            eprintln!(
+                "error: cannot determine project root from {}",
+                manifest_path.display()
+            );
+            return ExitCode::FAILURE;
+        }
+    };
+
     let manifest = match Manifest::load(&manifest_path) {
         Ok(m) => m,
         Err(e) => {
@@ -284,11 +314,11 @@ fn cmd_build(_release: bool) -> ExitCode {
     println!("building `{}`...", manifest.package.name);
 
     // Check lockfile
-    let lock_path = manifest_path.parent().unwrap().join("Silica.lock");
+    let lock_path = parent.join("Silica.lock");
     let lockfile = Lockfile::load(&lock_path);
 
     // Resolve dependencies
-    match resolve_dependencies(&manifest, manifest_path.parent().unwrap()) {
+    match resolve_dependencies(&manifest, &parent) {
         Ok(resolved) => {
             if let Some(ref lf) = lockfile {
                 if !lf.is_up_to_date(&resolved.deps) {
@@ -297,14 +327,27 @@ fn cmd_build(_release: bool) -> ExitCode {
             }
 
             // Build each source file
-            let src_dir = manifest_path.parent().unwrap().join("src");
+            let src_dir = parent.join("src");
             if src_dir.exists() {
-                for entry in std::fs::read_dir(&src_dir).unwrap() {
-                    let entry = entry.unwrap();
-                    let path = entry.path();
-                    if path.extension().and_then(|e| e.to_str()) == Some("silica") {
-                        println!("  compiling {}", path.display());
-                        // In a real implementation, this would invoke the Silica compiler
+                match std::fs::read_dir(&src_dir) {
+                    Ok(read_dir) => {
+                        for entry in read_dir {
+                            match entry {
+                                Ok(entry) => {
+                                    let path = entry.path();
+                                    if path.extension().and_then(|e| e.to_str()) == Some("silica") {
+                                        println!("  compiling {}", path.display());
+                                        // In a real implementation, this would invoke the Silica compiler
+                                    }
+                                }
+                                Err(e) => {
+                                    eprintln!("warning: failed to read directory entry: {e}");
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("error: failed to read src directory: {e}");
                     }
                 }
             }
@@ -328,6 +371,17 @@ fn cmd_test(pattern: &str) -> ExitCode {
         }
     };
 
+    let parent = match manifest_path.parent() {
+        Some(p) => p.to_path_buf(),
+        None => {
+            eprintln!(
+                "error: cannot determine project root from {}",
+                manifest_path.display()
+            );
+            return ExitCode::FAILURE;
+        }
+    };
+
     let manifest = match Manifest::load(&manifest_path) {
         Ok(m) => m,
         Err(e) => {
@@ -338,17 +392,32 @@ fn cmd_test(pattern: &str) -> ExitCode {
 
     println!("running tests for `{}`...", manifest.package.name);
 
-    let tests_dir = manifest_path.parent().unwrap().join("tests");
+    let tests_dir = parent.join("tests");
     if tests_dir.exists() {
-        for entry in std::fs::read_dir(&tests_dir).unwrap() {
-            let entry = entry.unwrap();
-            let path = entry.path();
-            if path.extension().and_then(|e| e.to_str()) == Some("silica") {
-                if !pattern.is_empty() && !path.display().to_string().contains(pattern) {
-                    continue;
+        match std::fs::read_dir(&tests_dir) {
+            Ok(read_dir) => {
+                for entry in read_dir {
+                    match entry {
+                        Ok(entry) => {
+                            let path = entry.path();
+                            if path.extension().and_then(|e| e.to_str()) == Some("silica") {
+                                if !pattern.is_empty()
+                                    && !path.display().to_string().contains(pattern)
+                                {
+                                    continue;
+                                }
+                                println!("  test {}", path.display());
+                                // In a real implementation, this would invoke the test runner
+                            }
+                        }
+                        Err(e) => {
+                            eprintln!("warning: failed to read directory entry: {e}");
+                        }
+                    }
                 }
-                println!("  test {}", path.display());
-                // In a real implementation, this would invoke the test runner
+            }
+            Err(e) => {
+                eprintln!("error: failed to read tests directory: {e}");
             }
         }
     }
@@ -366,6 +435,17 @@ fn cmd_doc(open: bool) -> ExitCode {
         }
     };
 
+    let parent = match manifest_path.parent() {
+        Some(p) => p.to_path_buf(),
+        None => {
+            eprintln!(
+                "error: cannot determine project root from {}",
+                manifest_path.display()
+            );
+            return ExitCode::FAILURE;
+        }
+    };
+
     let manifest = match Manifest::load(&manifest_path) {
         Ok(m) => m,
         Err(e) => {
@@ -376,7 +456,7 @@ fn cmd_doc(open: bool) -> ExitCode {
 
     println!("generating documentation for `{}`...", manifest.package.name);
 
-    let doc_dir = manifest_path.parent().unwrap().join("doc");
+    let doc_dir = parent.join("doc");
     let _ = std::fs::create_dir_all(&doc_dir);
 
     // Generate basic documentation

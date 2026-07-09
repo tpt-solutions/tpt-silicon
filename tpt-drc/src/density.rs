@@ -78,7 +78,7 @@ mod tests {
 
     #[test]
     fn passes_empty_layout() {
-        let layout = Layout::new("test", Rect::new(0, 0, 5000, 5000));
+        let layout = Layout::new("test", Rect::new(0, 0, 5000, 5000), 2720);
         let pdk = tpt_pdk::Sky130Hd;
         let violations = check_density(&layout, &pdk);
         // Empty layout has 0% density, which triggers warnings for small windows

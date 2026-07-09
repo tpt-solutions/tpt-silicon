@@ -125,7 +125,7 @@ mod tests {
     fn global_route_adds_wires() {
         let m = module_with_two_cells();
         let pdk = tpt_pdk::Sky130Hd;
-        let mut layout = Layout::new("test", Rect::new(0, 0, 20000, 20000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 20000, 20000), 2720);
         layout.placements.push(CellPlacement {
             instance_name: "u0".into(),
             cell_name: "sky130_fd_sc_hd__inv_1".into(),

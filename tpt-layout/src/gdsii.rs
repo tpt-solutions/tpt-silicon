@@ -156,6 +156,7 @@ mod tests {
         Layout {
             name: "test".into(),
             die_area: Rect::new(0, 0, 10000, 10000),
+            row_height: 2720,
             placements: vec![CellPlacement {
                 instance_name: "u0".into(),
                 cell_name: "sky130_fd_sc_hd__inv_1".into(),
@@ -187,6 +188,7 @@ mod tests {
         let layout = Layout {
             name: "empty".into(),
             die_area: Rect::new(0, 0, 1000, 1000),
+            row_height: 2720,
             placements: vec![],
             routing: RoutingState::new(),
             connectivity: NetConnectivity::new(0),

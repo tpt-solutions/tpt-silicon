@@ -231,7 +231,7 @@ mod tests {
         let (checked, check_diags) = silica_typecheck::check(&ast);
         assert_eq!(check_diags, Vec::new());
         let ir = silica_ir::lower(&checked);
-        let tpt = silica_tptir::lower_program(&ir);
+        let tpt = silica_tptir::lower_program(&ir).expect("lower to TPT IR failed");
         let elaborated = tpt_synth::elaborate(&tpt);
         elaborated.modules.into_iter().next().unwrap()
     }
@@ -306,7 +306,7 @@ mod example_smoke_tests {
         let (checked, check_diags) = silica_typecheck::check(&ast);
         assert_eq!(check_diags, Vec::new());
         let ir = silica_ir::lower(&checked);
-        let tpt = silica_tptir::lower_program(&ir);
+        let tpt = silica_tptir::lower_program(&ir).expect("lower to TPT IR failed");
         let elaborated = tpt_synth::elaborate(&tpt);
         elaborated.modules.into_iter().next().unwrap()
     }
@@ -343,7 +343,7 @@ mod jit_tests {
         let (checked, check_diags) = silica_typecheck::check(&ast);
         assert_eq!(check_diags, Vec::new());
         let ir = silica_ir::lower(&checked);
-        let tpt = silica_tptir::lower_program(&ir);
+        let tpt = silica_tptir::lower_program(&ir).expect("lower to TPT IR failed");
         let elaborated = tpt_synth::elaborate(&tpt);
         elaborated.modules.into_iter().next().unwrap()
     }

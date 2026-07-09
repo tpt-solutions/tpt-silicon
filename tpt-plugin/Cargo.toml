@@ -1,0 +1,16 @@
+[package]
+name = "tpt-plugin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "TPT Silicon plugin system: traits and registry for custom passes, lint rules, and codegen backends"
+
+[dependencies]
+tpt-ir = { path = "../tpt-ir" }
+tpt-pdk = { path = "../tpt-pdk" }
+tpt-layout = { path = "../tpt-layout" }
+thiserror = "1.0"
+
+[lints]
+workspace = true

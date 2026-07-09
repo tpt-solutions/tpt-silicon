@@ -79,7 +79,7 @@ mod tests {
     use tpt_layout::geometry::{Point, Rect};
 
     fn unlegalized_layout() -> Layout {
-        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         // Cells at non-grid positions
         for i in 0..4 {
             layout.placements.push(CellPlacement {

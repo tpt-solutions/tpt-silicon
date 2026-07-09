@@ -15,14 +15,21 @@ pub use seq_opt::dedupe_registers;
 pub use tech_map::tech_map;
 
 use tpt_ir::Program;
+use tpt_plugin::PluginRegistry;
 
 /// Full pipeline: elaborate RTL to a flat netlist, run technology-independent
 /// optimization to a fixpoint, merge equivalent registers, then map onto the
 /// SkyWater 130nm standard cell library.
 pub fn synthesize(program: &Program) -> Program {
+    synthesize_with_plugins(program, &PluginRegistry::default())
+}
+
+/// Full pipeline with plugin passes injected between built-in optimization
+/// and technology mapping.
+pub fn synthesize_with_plugins(program: &Program, registry: &PluginRegistry) -> Program {
     let mut out = elaborate(program);
     for module in &mut out.modules {
-        optimize(module);
+        optimize_with_plugins(module, registry);
         tech_map(module);
     }
     out
@@ -31,6 +38,13 @@ pub fn synthesize(program: &Program) -> Program {
 /// Technology-independent optimization only (no tech mapping), useful for
 /// simulating a synthesized-but-not-mapped netlist.
 pub fn optimize(module: &mut tpt_ir::Module) {
+    optimize_with_plugins(module, &PluginRegistry::default());
+}
+
+/// Optimization with plugin passes. Built-in passes run first in a fixpoint
+/// loop, then plugin passes run in registration order.
+pub fn optimize_with_plugins(module: &mut tpt_ir::Module, registry: &PluginRegistry) {
+    // Phase 1: built-in fixpoint optimization.
     loop {
         let before = module.content_hash();
         const_fold(module);
@@ -40,6 +54,40 @@ pub fn optimize(module: &mut tpt_ir::Module) {
             break;
         }
     }
+
+    // Phase 2: plugin passes (each run once, not in a fixpoint).
+    for pass in registry.synth_passes() {
+        let _ = pass.run(module);
+    }
+}
+
+/// AI-assisted synthesis: asks the AI provider for optimization strategy
+/// suggestions based on the module's structure. Returns a natural-language
+/// recommendation (or empty string if AI is unavailable).
+#[cfg(feature = "ai")]
+pub fn ai_suggest_strategy(module: &tpt_ir::Module, provider: &dyn tpt_ai::AIProvider) -> String {
+    let description = format!(
+        "Module `{}`: {} ports, {} signals, {} body nodes.",
+        module.name,
+        module.ports.len(),
+        module.signals.len(),
+        module.body.len(),
+    );
+
+    let prompt = format!(
+        "Given this hardware module description, suggest the best optimization \
+         strategy (constant folding, bool simplification, register dedup, \
+         tech mapping considerations). Be concise.\n\n{description}"
+    );
+
+    let req = tpt_ai::CompletionRequest {
+        context: "You are an RTL synthesis expert.".into(),
+        prompt,
+        max_tokens: Some(512),
+        temperature: Some(0.2),
+    };
+
+    provider.complete(&req).map(|r| r.text).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -52,7 +100,7 @@ mod tests {
         let (checked, check_diags) = silica_typecheck::check(&ast);
         assert_eq!(check_diags, Vec::new());
         let ir = silica_ir::lower(&checked);
-        silica_tptir::lower_program(&ir)
+        silica_tptir::lower_program(&ir).expect("lower to TPT IR failed")
     }
 
     #[test]
@@ -103,7 +151,7 @@ mod example_smoke_tests {
         let (checked, check_diags) = silica_typecheck::check(&ast);
         assert_eq!(check_diags, Vec::new(), "{check_diags:?}");
         let ir = silica_ir::lower(&checked);
-        silica_tptir::lower_program(&ir)
+        silica_tptir::lower_program(&ir).expect("lower to TPT IR failed")
     }
 
     #[test]

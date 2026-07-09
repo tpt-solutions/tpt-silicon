@@ -55,7 +55,7 @@ mod tests {
 
     #[test]
     fn catches_narrow_wire() {
-        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         layout.routing.wires.push(Wire {
             net: 0,
             layer: 68,                       // M1
@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn passes_wide_wire() {
-        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         layout.routing.wires.push(Wire {
             net: 0,
             layer: 68,

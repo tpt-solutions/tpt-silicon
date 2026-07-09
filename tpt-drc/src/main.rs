@@ -43,7 +43,7 @@ fn main() -> ExitCode {
 
     // Build a minimal layout from the synthesized netlist for DRC checking
     let die = tpt_layout::geometry::Rect::new(0, 0, 50000, 50000);
-    let mut layout = tpt_layout::Layout::new(&module.name, die);
+    let mut layout = tpt_layout::Layout::new(&module.name, die, pdk.tech().site_height_nm as i64);
 
     // Place cells in a simple row
     let mut x: i64 = 0;

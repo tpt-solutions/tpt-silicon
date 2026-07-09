@@ -17,12 +17,24 @@ use silica_ir::{
     PortDirection as SilicaPortDirection, SignalKind, UnOp,
 };
 
+#[derive(Debug, thiserror::Error)]
+pub enum LowerError {
+    #[error("undeclared signal `{0}` in Silica IR")]
+    UndeclaredSignal(String),
+    #[error("instance port connection is not a plain net reference: {0:?}")]
+    InvalidNetRef(IrExpr),
+}
+
 /// Lowers a whole Silica program to TPT IR. The first module (matching
 /// `silica-verilog`'s convention of one Verilog file per program) is not
 /// assumed to be top; callers pick `top` themselves if needed.
-pub fn lower_program(program: &IrProgram) -> TptProgram {
-    let modules = program.modules.iter().map(|m| lower_module(m, &program.enums)).collect();
-    TptProgram { modules, top: None }
+pub fn lower_program(program: &IrProgram) -> Result<TptProgram, LowerError> {
+    let modules = program
+        .modules
+        .iter()
+        .map(|m| lower_module(m, &program.enums))
+        .collect::<Result<_, _>>()?;
+    Ok(TptProgram { modules, top: None })
 }
 
 struct NetTable {
@@ -30,12 +42,15 @@ struct NetTable {
 }
 
 impl NetTable {
-    fn get(&self, name: &str) -> NetId {
-        *self.ids.get(name).unwrap_or_else(|| panic!("undeclared signal `{name}` in Silica IR"))
+    fn get(&self, name: &str) -> Result<NetId, LowerError> {
+        self.ids.get(name).copied().ok_or_else(|| LowerError::UndeclaredSignal(name.to_string()))
     }
 }
 
-fn lower_module(m: &IrModule, enums: &HashMap<String, EnumLayout>) -> TptModule {
+fn lower_module(
+    m: &IrModule,
+    enums: &HashMap<String, EnumLayout>,
+) -> Result<TptModule, LowerError> {
     let mut signals = Vec::new();
     let mut ids = HashMap::new();
     let mut ports = Vec::new();
@@ -84,8 +99,8 @@ fn lower_module(m: &IrModule, enums: &HashMap<String, EnumLayout>) -> TptModule 
     for signal in &m.signals {
         if signal.kind == SignalKind::Wire {
             body.push(IrNode::Assign(TptAssign {
-                target: table.get(&signal.name),
-                value: expr_to_expr(&signal.init, &table, enums),
+                target: table.get(&signal.name)?,
+                value: expr_to_expr(&signal.init, &table, enums)?,
             }));
         }
     }
@@ -97,27 +112,31 @@ fn lower_module(m: &IrModule, enums: &HashMap<String, EnumLayout>) -> TptModule 
             connections: inst
                 .connections
                 .iter()
-                .map(|(port, expr)| (port.clone(), expr_to_netref(expr, &table, enums)))
-                .collect(),
+                .map(|(port, expr)| Ok((port.clone(), expr_to_netref(expr, &table, enums)?)))
+                .collect::<Result<_, LowerError>>()?,
         }));
     }
 
     for process in &m.processes {
         body.push(IrNode::Always(Always {
-            clock: table.get(&process.clock),
+            clock: table.get(&process.clock)?,
             edge: match process.edge {
                 Edge::Rising => TptEdge::Rising,
                 Edge::Falling => TptEdge::Falling,
             },
-            body: process.body.iter().map(|s| lower_stmt(s, &table, enums)).collect(),
+            body: process
+                .body
+                .iter()
+                .map(|s| lower_stmt(s, &table, enums))
+                .collect::<Result<_, _>>()?,
         }));
     }
 
     for assign in &m.assigns {
-        body.push(IrNode::Assign(lower_assign(assign, &table, enums)));
+        body.push(IrNode::Assign(lower_assign(assign, &table, enums)?));
     }
 
-    TptModule {
+    Ok(TptModule {
         name: m.name.clone(),
         generics: m.generics.clone(),
         ports,
@@ -138,7 +157,7 @@ fn lower_module(m: &IrModule, enums: &HashMap<String, EnumLayout>) -> TptModule 
                 .area_um2
                 .map(|a| tpt_ir::AreaInfo { cell_count: None, area_um2: Some(a) }),
         },
-    }
+    })
 }
 
 fn lower_port_direction(d: SilicaPortDirection) -> PortDirection {
@@ -169,28 +188,40 @@ fn const_eval_literal(e: &IrExpr, enums: &HashMap<String, EnumLayout>) -> Option
     }
 }
 
-fn lower_assign(a: &IrAssign, table: &NetTable, enums: &HashMap<String, EnumLayout>) -> TptAssign {
-    TptAssign { target: table.get(&a.target), value: expr_to_expr(&a.value, table, enums) }
+fn lower_assign(
+    a: &IrAssign,
+    table: &NetTable,
+    enums: &HashMap<String, EnumLayout>,
+) -> Result<TptAssign, LowerError> {
+    Ok(TptAssign { target: table.get(&a.target)?, value: expr_to_expr(&a.value, table, enums)? })
 }
 
-fn lower_stmt(s: &IrStmt, table: &NetTable, enums: &HashMap<String, EnumLayout>) -> TptStmt {
+fn lower_stmt(
+    s: &IrStmt,
+    table: &NetTable,
+    enums: &HashMap<String, EnumLayout>,
+) -> Result<TptStmt, LowerError> {
     match s {
-        IrStmt::Assign(a) => TptStmt::Assign {
-            target: table.get(&a.target),
-            value: expr_to_expr(&a.value, table, enums),
-        },
-        IrStmt::If { cond, then_branch, else_branch } => TptStmt::If {
-            cond: expr_to_expr(cond, table, enums),
-            then_branch: then_branch.iter().map(|s| lower_stmt(s, table, enums)).collect(),
+        IrStmt::Assign(a) => Ok(TptStmt::Assign {
+            target: table.get(&a.target)?,
+            value: expr_to_expr(&a.value, table, enums)?,
+        }),
+        IrStmt::If { cond, then_branch, else_branch } => Ok(TptStmt::If {
+            cond: expr_to_expr(cond, table, enums)?,
+            then_branch: then_branch
+                .iter()
+                .map(|s| lower_stmt(s, table, enums))
+                .collect::<Result<_, _>>()?,
             else_branch: else_branch
                 .as_ref()
-                .map(|b| b.iter().map(|s| lower_stmt(s, table, enums)).collect())
+                .map(|b| b.iter().map(|s| lower_stmt(s, table, enums)).collect::<Result<_, _>>())
+                .transpose()?
                 .unwrap_or_default(),
-        },
-        IrStmt::Case { scrutinee, arms } => TptStmt::Case {
-            scrutinee: expr_to_expr(scrutinee, table, enums),
-            arms: arms.iter().map(|a| lower_case_arm(a, table, enums)).collect(),
-        },
+        }),
+        IrStmt::Case { scrutinee, arms } => Ok(TptStmt::Case {
+            scrutinee: expr_to_expr(scrutinee, table, enums)?,
+            arms: arms.iter().map(|a| lower_case_arm(a, table, enums)).collect::<Result<_, _>>()?,
+        }),
     }
 }
 
@@ -198,49 +229,56 @@ fn lower_case_arm(
     a: &CaseArm,
     table: &NetTable,
     enums: &HashMap<String, EnumLayout>,
-) -> TptCaseArm {
-    TptCaseArm {
+) -> Result<TptCaseArm, LowerError> {
+    Ok(TptCaseArm {
         value: a.discriminant.map(|d| ConstValue { value: d as i128, ty: Ty::uint(64) }),
-        body: a.body.iter().map(|s| lower_stmt(s, table, enums)).collect(),
-    }
+        body: a.body.iter().map(|s| lower_stmt(s, table, enums)).collect::<Result<_, _>>()?,
+    })
 }
 
-fn expr_to_expr(e: &IrExpr, table: &NetTable, enums: &HashMap<String, EnumLayout>) -> TptExpr {
+fn expr_to_expr(
+    e: &IrExpr,
+    table: &NetTable,
+    enums: &HashMap<String, EnumLayout>,
+) -> Result<TptExpr, LowerError> {
     match e {
         IrExpr::IntLit(v, ty) => {
-            TptExpr::Const(ConstValue { value: *v, ty: lower_type(ty, enums) })
+            Ok(TptExpr::Const(ConstValue { value: *v, ty: lower_type(ty, enums) }))
         }
-        IrExpr::BoolLit(v) => TptExpr::Const(ConstValue { value: *v as i128, ty: Ty::bit() }),
-        IrExpr::Ident(name) => TptExpr::Ref(table.get(name)),
-        IrExpr::Binary { op, lhs, rhs } => TptExpr::Binary {
+        IrExpr::BoolLit(v) => Ok(TptExpr::Const(ConstValue { value: *v as i128, ty: Ty::bit() })),
+        IrExpr::Ident(name) => Ok(TptExpr::Ref(table.get(name)?)),
+        IrExpr::Binary { op, lhs, rhs } => Ok(TptExpr::Binary {
             op: lower_binop(*op),
-            lhs: Box::new(expr_to_expr(lhs, table, enums)),
-            rhs: Box::new(expr_to_expr(rhs, table, enums)),
-        },
-        IrExpr::Unary { op, expr } => {
-            TptExpr::Unary { op: lower_unop(*op), expr: Box::new(expr_to_expr(expr, table, enums)) }
-        }
-        IrExpr::Cast { expr, ty } => TptExpr::Cast {
-            expr: Box::new(expr_to_expr(expr, table, enums)),
+            lhs: Box::new(expr_to_expr(lhs, table, enums)?),
+            rhs: Box::new(expr_to_expr(rhs, table, enums)?),
+        }),
+        IrExpr::Unary { op, expr } => Ok(TptExpr::Unary {
+            op: lower_unop(*op),
+            expr: Box::new(expr_to_expr(expr, table, enums)?),
+        }),
+        IrExpr::Cast { expr, ty } => Ok(TptExpr::Cast {
+            expr: Box::new(expr_to_expr(expr, table, enums)?),
             ty: lower_type(ty, enums),
-        },
-        IrExpr::Index { base, index } => TptExpr::Index {
-            base: Box::new(expr_to_expr(base, table, enums)),
-            index: Box::new(expr_to_expr(index, table, enums)),
-        },
-        IrExpr::Slice { base, hi, lo } => {
-            TptExpr::Slice { base: Box::new(expr_to_expr(base, table, enums)), hi: *hi, lo: *lo }
-        }
-        IrExpr::Concat(items) => {
-            TptExpr::Concat(items.iter().map(|e| expr_to_expr(e, table, enums)).collect())
-        }
-        IrExpr::When { arms, otherwise } => TptExpr::Cond {
+        }),
+        IrExpr::Index { base, index } => Ok(TptExpr::Index {
+            base: Box::new(expr_to_expr(base, table, enums)?),
+            index: Box::new(expr_to_expr(index, table, enums)?),
+        }),
+        IrExpr::Slice { base, hi, lo } => Ok(TptExpr::Slice {
+            base: Box::new(expr_to_expr(base, table, enums)?),
+            hi: *hi,
+            lo: *lo,
+        }),
+        IrExpr::Concat(items) => Ok(TptExpr::Concat(
+            items.iter().map(|e| expr_to_expr(e, table, enums)).collect::<Result<_, _>>()?,
+        )),
+        IrExpr::When { arms, otherwise } => Ok(TptExpr::Cond {
             arms: arms
                 .iter()
-                .map(|(c, v)| (expr_to_expr(c, table, enums), expr_to_expr(v, table, enums)))
-                .collect(),
-            default: Box::new(expr_to_expr(otherwise, table, enums)),
-        },
+                .map(|(c, v)| Ok((expr_to_expr(c, table, enums)?, expr_to_expr(v, table, enums)?)))
+                .collect::<Result<_, LowerError>>()?,
+            default: Box::new(expr_to_expr(otherwise, table, enums)?),
+        }),
     }
 }
 
@@ -248,31 +286,31 @@ fn expr_to_expr(e: &IrExpr, table: &NetTable, enums: &HashMap<String, EnumLayout
 /// contexts (like instance port connections) that don't carry computation.
 /// Any non-trivial subexpression collapses to a `Const` fallback of `0`
 /// is *not* performed silently — instead we only accept the net-only subset
-/// (`Ident`/`IntLit`/`Slice`/`Concat`) and panic on anything richer, since
+/// (`Ident`/`IntLit`/`Slice`/`Concat`) and error on anything richer, since
 /// Silica's typechecker only allows plain signal references or literals as
 /// instance port arguments.
 fn expr_to_netref(
     e: &IrExpr,
     table: &NetTable,
     enums: &HashMap<String, EnumLayout>,
-) -> tpt_ir::NetRef {
+) -> Result<tpt_ir::NetRef, LowerError> {
     match e {
-        IrExpr::Ident(name) => tpt_ir::NetRef::Net(table.get(name)),
+        IrExpr::Ident(name) => Ok(tpt_ir::NetRef::Net(table.get(name)?)),
         IrExpr::IntLit(v, ty) => {
-            tpt_ir::NetRef::Const(ConstValue { value: *v, ty: lower_type(ty, enums) })
+            Ok(tpt_ir::NetRef::Const(ConstValue { value: *v, ty: lower_type(ty, enums) }))
         }
         IrExpr::BoolLit(v) => {
-            tpt_ir::NetRef::Const(ConstValue { value: *v as i128, ty: Ty::bit() })
+            Ok(tpt_ir::NetRef::Const(ConstValue { value: *v as i128, ty: Ty::bit() }))
         }
-        IrExpr::Slice { base, hi, lo } => tpt_ir::NetRef::Slice {
-            base: Box::new(expr_to_netref(base, table, enums)),
+        IrExpr::Slice { base, hi, lo } => Ok(tpt_ir::NetRef::Slice {
+            base: Box::new(expr_to_netref(base, table, enums)?),
             hi: *hi,
             lo: *lo,
-        },
-        IrExpr::Concat(items) => {
-            tpt_ir::NetRef::Concat(items.iter().map(|e| expr_to_netref(e, table, enums)).collect())
-        }
-        other => panic!("instance port connection is not a plain net reference: {other:?}"),
+        }),
+        IrExpr::Concat(items) => Ok(tpt_ir::NetRef::Concat(
+            items.iter().map(|e| expr_to_netref(e, table, enums)).collect::<Result<_, _>>()?,
+        )),
+        other => Err(LowerError::InvalidNetRef(other.clone())),
     }
 }
 
@@ -340,7 +378,7 @@ mod tests {
             }
         "#,
         );
-        let tpt = lower_program(&silica_ir);
+        let tpt = lower_program(&silica_ir).unwrap();
         assert_eq!(tpt.modules.len(), 1);
         let m = &tpt.modules[0];
         assert_eq!(m.name, "Counter");
@@ -366,7 +404,7 @@ mod tests {
             }
         "#,
         );
-        let tpt = lower_program(&silica_ir);
+        let tpt = lower_program(&silica_ir).unwrap();
         let bytes = tpt_ir::to_bytes(&tpt).unwrap();
         let back = tpt_ir::from_bytes(&bytes).unwrap();
         assert_eq!(tpt, back);
@@ -384,7 +422,7 @@ mod tests {
             }
         "#,
         );
-        let tpt = lower_program(&silica_ir);
+        let tpt = lower_program(&silica_ir).unwrap();
         let top = tpt.modules.iter().find(|m| m.name == "Top").unwrap();
         let inst = top.body.iter().find_map(|n| match n {
             IrNode::Instance(i) => Some(i),

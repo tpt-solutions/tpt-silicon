@@ -18,7 +18,7 @@ fn build_tptir(src: &str) -> tpt_ir::Program {
     let (checked, check_diags) = silica_typecheck::check(&ast);
     assert_eq!(check_diags, Vec::new());
     let ir = silica_ir::lower(&checked);
-    silica_tptir::lower_program(&ir)
+    silica_tptir::lower_program(&ir).expect("lower to TPT IR failed")
 }
 
 const COUNTER: &str = include_str!("../../examples/counter.silica");

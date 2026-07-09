@@ -68,7 +68,7 @@ mod tests {
 
     #[test]
     fn passes_low_ratio() {
-        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         // Add a DFF cell so gate area is non-trivial
         layout.placements.push(CellPlacement {
             instance_name: "dff0".into(),

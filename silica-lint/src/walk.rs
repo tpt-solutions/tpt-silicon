@@ -77,28 +77,6 @@ pub fn collect_idents_stmt(s: &Stmt, out: &mut HashSet<String>) {
     }
 }
 
-/// Walk a statement tree, calling `f` on each statement.
-pub fn visit_stmt_tree<'a>(s: &'a Stmt, f: &mut dyn FnMut(&'a Stmt)) {
-    f(s);
-    match s {
-        Stmt::On { body, .. } => body.iter().for_each(|s| visit_stmt_tree(s, f)),
-        Stmt::When { arms, otherwise, .. } => {
-            for (_, body) in arms {
-                body.iter().for_each(|s| visit_stmt_tree(s, f));
-            }
-            if let Some(body) = otherwise {
-                body.iter().for_each(|s| visit_stmt_tree(s, f));
-            }
-        }
-        Stmt::Match { arms, .. } => {
-            for arm in arms {
-                arm.body.iter().for_each(|s| visit_stmt_tree(s, f));
-            }
-        }
-        _ => {}
-    }
-}
-
 /// Walk all expressions in a statement.
 pub fn visit_exprs_in_stmt(s: &Stmt, f: &mut dyn FnMut(&Expr)) {
     match s {
@@ -215,16 +193,4 @@ pub fn collect_used_names(m: &ModuleDef) -> HashSet<String> {
         collect_idents_stmt(stmt, &mut used);
     }
     used
-}
-
-/// Check if a `when` chain is exhaustive (has an `otherwise` branch).
-pub fn when_is_exhaustive(stmts: &[Stmt]) -> bool {
-    for s in stmts {
-        if let Stmt::When { otherwise, .. } = s {
-            if otherwise.is_none() {
-                return false;
-            }
-        }
-    }
-    true
 }

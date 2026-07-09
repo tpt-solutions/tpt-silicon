@@ -7,6 +7,7 @@ repository.workspace = true
 
 [dependencies]
 silica-ir = { path = "../silica-ir" }
+thiserror = "1.0"
 tpt-ir = { path = "../tpt-ir" }
 
 [dev-dependencies]

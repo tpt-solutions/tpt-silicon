@@ -49,7 +49,7 @@ mod tests {
     fn detailed_route_adds_vias() {
         let m = Module::new("test");
         let pdk = tpt_pdk::Sky130Hd;
-        let mut layout = Layout::new("test", Rect::new(0, 0, 20000, 20000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 20000, 20000), 2720);
         layout.routing.wires.push(Wire {
             net: 0,
             layer: 69, // M2

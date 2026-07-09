@@ -103,7 +103,7 @@ mod tests {
     fn inserts_buffers_for_clock_tree() {
         let m = module_with_register();
         let pdk = tpt_pdk::Sky130Hd;
-        let mut layout = Layout::new("test", Rect::new(0, 0, 50000, 50000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 50000, 50000), 2720);
         // Add a DFF cell
         layout.placements.push(CellPlacement {
             instance_name: "dff0".into(),

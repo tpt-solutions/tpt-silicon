@@ -1,4 +1,6 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { AlertTriangle, X } from "lucide-react";
 import ProjectTree from "./components/ProjectTree";
 import CodeEditor from "./components/CodeEditor";
 import BuildDashboard from "./components/BuildDashboard";
@@ -17,6 +19,17 @@ interface LintFinding {
   rule: string;
 }
 
+interface ToolStatus {
+  name: string;
+  available: boolean;
+  path: string | null;
+}
+
+interface ToolsCheckResult {
+  tools: ToolStatus[];
+  all_available: boolean;
+}
+
 function App() {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [projectRoot, setProjectRoot] = useState<string | null>(null);
@@ -25,6 +38,14 @@ function App() {
   const [lintFindings, setLintFindings] = useState<LintFinding[]>([]);
   const [showSidebar, setShowSidebar] = useState(true);
   const [showBottomPanel, setShowBottomPanel] = useState(true);
+  const [toolsResult, setToolsResult] = useState<ToolsCheckResult | null>(null);
+  const [dismissWarning, setDismissWarning] = useState(false);
+
+  useEffect(() => {
+    invoke<ToolsCheckResult>("check_tools")
+      .then(setToolsResult)
+      .catch(() => setToolsResult(null));
+  }, []);
 
   const handleFileSelect = useCallback((path: string) => {
     setSelectedFile(path);
@@ -127,6 +148,29 @@ function App() {
           </button>
         </div>
       </header>
+
+      {/* Setup warning banner */}
+      {toolsResult && !toolsResult.all_available && !dismissWarning && (
+        <div className="bg-accent-yellow/10 border-b border-accent-yellow/30 px-4 py-2 flex items-center gap-3 shrink-0">
+          <AlertTriangle size={14} className="text-accent-yellow shrink-0" />
+          <div className="flex-1 text-xs text-text-secondary">
+            <span className="font-medium text-accent-yellow">Missing tools: </span>
+            {toolsResult.tools
+              .filter((t) => !t.available)
+              .map((t) => t.name)
+              .join(", ")}
+            <span className="text-text-muted ml-1">
+              — build, lint, and simulation features will be unavailable.
+            </span>
+          </div>
+          <button
+            onClick={() => setDismissWarning(true)}
+            className="p-0.5 hover:bg-panel-hover rounded text-text-muted shrink-0"
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
 
       {/* Main content area */}
       <div className="flex-1 flex overflow-hidden">

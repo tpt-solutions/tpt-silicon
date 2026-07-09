@@ -114,7 +114,7 @@ mod tests {
     #[test]
     fn generates_power_rings() {
         let pdk = tpt_pdk::Sky130Hd;
-        let mut layout = Layout::new("test", Rect::new(0, 0, 20000, 20000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 20000, 20000), 2720);
         generate_power_grid(&mut layout, &pdk).unwrap();
         // Should have at least 4 ring wires (top/bottom VDD, left/right VSS)
         assert!(layout.routing.wires.len() >= 4);

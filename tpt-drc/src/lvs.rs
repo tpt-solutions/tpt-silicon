@@ -89,7 +89,7 @@ mod tests {
     #[test]
     fn matching_layout_and_schematic() {
         let m = module_with_one_cell();
-        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let mut layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         layout.placements.push(CellPlacement {
             instance_name: "u0".into(),
             cell_name: "sky130_fd_sc_hd__inv_1".into(),
@@ -107,7 +107,7 @@ mod tests {
     #[test]
     fn detects_missing_cell() {
         let m = module_with_one_cell();
-        let layout = Layout::new("test", Rect::new(0, 0, 10000, 10000));
+        let layout = Layout::new("test", Rect::new(0, 0, 10000, 10000), 2720);
         let pdk = tpt_pdk::Sky130Hd;
         let result = lvs(&layout, &m, &pdk);
         assert_eq!(result.cells_missing, 1);

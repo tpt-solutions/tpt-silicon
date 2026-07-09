@@ -11,7 +11,13 @@ path = "src/main.rs"
 
 [dependencies]
 tpt-ir = { path = "../tpt-ir" }
+tpt-plugin = { path = "../tpt-plugin" }
+tpt-ai = { path = "../tpt-ai", optional = true }
 clap = { version = "4", features = ["derive"] }
+
+[features]
+default = []
+ai = ["tpt-ai"]
 
 [dev-dependencies]
 silica-parse = { path = "../silica-parse" }

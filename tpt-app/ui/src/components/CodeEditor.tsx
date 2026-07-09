@@ -25,13 +25,10 @@ export default function CodeEditor({ filePath, onContentChange, onLintResults }:
     monaco.languages.register({ id: "silica" });
     monaco.languages.setMonarchTokensProvider("silica", {
       keywords: [
-        "module", "endmodule", "input", "output", "inout",
-        "wire", "reg", "logic", "parameter", "localparam",
-        "assign", "always", "always_ff", "always_comb", "always_latch",
-        "if", "else", "case", "endcase", "for", "while", "begin", "end",
-        "posedge", "negedge", "or", "and", "not", "xor",
-        "initial", "final", "generate", "endgenerate",
-        "task", "endtask", "function", "endfunction",
+        "module", "let", "on", "when", "otherwise", "match", "enum", "struct",
+        "trait", "impl", "Reg", "Wire", "In", "Out", "InOut",
+        "Bit", "Clock", "Reset", "UInt", "IInt", "Fixed",
+        "true", "false",
       ],
       typeKeywords: ["int", "integer", "real", "time", "bit", "byte", "shortint", "longint"],
       symbols: /[=><!~?:&|+\-*/^%]+/,
@@ -184,9 +181,10 @@ export default function CodeEditor({ filePath, onContentChange, onLintResults }:
     if (!filePath || !editorRef.current) return;
 
     try {
+      const lastSlash = Math.max(filePath.lastIndexOf("/"), filePath.lastIndexOf("\\"));
       const findings = await invoke<LintFinding[]>("run_lint", {
-        projectRoot: filePath.substring(0, filePath.lastIndexOf("\\")),
-        files: [filePath.split("\\").pop() || ""],
+        projectRoot: filePath.substring(0, lastSlash),
+        files: [filePath.substring(lastSlash + 1)],
       });
       onLintResults?.(findings);
 
