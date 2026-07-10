@@ -24,7 +24,7 @@ impl LspManager {
 
         // Bridge: server → frontend
         let app_clone = app.clone();
-        tokio::spawn(async move {
+        tauri::async_runtime::spawn(async move {
             while let Some(msg) = client_rx.recv().await {
                 let _ = app_clone.emit("lsp-message", &msg);
             }
@@ -36,7 +36,7 @@ impl LspManager {
 
         // Forward client messages to server transport
         let mut server_writer = server_writer;
-        tokio::spawn(async move {
+        tauri::async_runtime::spawn(async move {
             while let Some(msg) = server_rx.recv().await {
                 let _ = server_writer.write_all(msg.as_bytes()).await;
                 let _ = server_writer.flush().await;
@@ -54,7 +54,7 @@ impl LspManager {
 
         // Forward server-initiated requests to the client
         let server_tx_clone = server_tx.clone();
-        tokio::spawn(async move {
+        tauri::async_runtime::spawn(async move {
             while let Some(req) = request_stream.next().await {
                 if let Ok(json) = serde_json::to_string(&req) {
                     let frame = format!("Content-Length: {}\r\n\r\n{}", json.len(), json);
@@ -65,7 +65,7 @@ impl LspManager {
 
         // Service loop: read requests, call service, write responses
         let service_clone = service.clone();
-        tokio::spawn(async move {
+        tauri::async_runtime::spawn(async move {
             let mut reader = BufReader::new(server_reader);
             let mut shutdown = shutdown_rx;
 

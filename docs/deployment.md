@@ -1,10 +1,26 @@
 # Deployment
 
 This covers producing distributable artifacts from the workspace: release binaries for the CLI
-tools, and a bundled installer for the desktop IDE. There is currently no automated release
-pipeline — CI (`.github/workflows/ci.yml`) only runs `fmt`/`clippy`/`build`/`test` on
-`ubuntu-latest`, with no artifact upload or cross-platform matrix. Everything below is a manual,
-local process for now.
+tools, and a bundled installer for the desktop IDE.
+
+## Automated releases
+
+Pushing a `v*` tag (e.g. `v0.2.0`) triggers `.github/workflows/release.yml`, which:
+
+- Builds CLI tool binaries (`cli-binaries` job) on Linux, macOS, and Windows via
+  `cargo build --release --workspace`, packages them as `tpt-silicon-cli-<target>.tar.gz`/`.zip`,
+  and attaches them to a draft GitHub Release.
+- Builds the desktop IDE installer (`desktop-bundle` job) natively on each OS via
+  [`tauri-apps/tauri-action`](https://github.com/tauri-apps/tauri-action), producing the same NSIS/
+  `.dmg`/`.deb`+AppImage artifacts described below, also attached to the draft release.
+
+Releases are created as **drafts** — review and publish them manually from the GitHub Releases
+page once the workflow finishes. `.github/workflows/ci.yml` additionally runs a `desktop-app-smoke`
+job on every push/PR that actually launches `cargo tauri dev` headlessly (via `xvfb`) and checks it
+stays up, to catch runtime-only startup failures that a plain build can't see.
+
+Everything below is the manual, local equivalent of what that pipeline automates — useful for
+building a one-off binary without cutting a release.
 
 ## Building release binaries
 
@@ -34,7 +50,7 @@ frontend in `tpt-app/ui/`.
 ### Prerequisites
 
 - Node.js/npm, for the frontend build (`tpt-app/src-tauri/tauri.conf.json`'s
-  `beforeBuildCommand` runs `cd ../ui && npm run build`).
+  `beforeBuildCommand` runs `npm run build` in `tpt-app/ui`).
 - The Tauri CLI, matching the `tauri = "2"` dependency in `tpt-app/src-tauri/Cargo.toml`:
   ```sh
   cargo install tauri-cli --version "^2"
@@ -59,7 +75,8 @@ Per `tpt-app/src-tauri/tauri.conf.json`'s `bundle` config (`targets: "all"`):
 
 **Tauri bundles are built natively on each target OS** — there's no cross-compilation for
 installers, so producing all three requires running `cargo tauri build` on Windows, macOS, and
-Linux separately. Automating this (e.g. a GitHub Actions release matrix) is not set up yet.
+Linux separately. `.github/workflows/release.yml`'s `desktop-bundle` job automates exactly this
+via a three-OS matrix; see [Automated releases](#automated-releases) above.
 
 ## Choosing a starter template
 

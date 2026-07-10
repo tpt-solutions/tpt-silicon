@@ -87,8 +87,13 @@ AI integration is deferred (see Backlog).
 - [x] Live LSP diagnostics for `.silica` files: `silica_ls::Backend` served over an in-process
       `tokio::io::duplex`, streamed to the frontend via `lsp-message` events / `lsp_send` command,
       with a custom JS/TS LSP client wired to `didOpen`/`didChange`
-- [ ] Manual end-to-end verification in `npm run tauri dev` (live diagnostics, full pipeline,
-      layout/DRC panels, build cancellation) — see `fix.md` Verification section
+- [x] Manual verification of `cargo tauri dev`: found and fixed two startup bugs (`tauri.conf.json`'s
+      `beforeDevCommand`/`beforeBuildCommand` cwd assumption; `lsp.rs` using raw `tokio::spawn` outside
+      a Tokio runtime context, causing an immediate panic) — see `fix.md` Verification section for
+      details. The app now launches cleanly (Vite on `:5173`, `tpt-app-tauri.exe` runs with no panic,
+      window titled "TPT Silicon IDE" stays up). Interactive click-through of every panel (live
+      diagnostics while typing, full pipeline, layout/DRC panels, build cancellation) still wants a
+      human eyes-on session, not yet done in this pass.
 
 ## Phase 6 — Silica Developer Tooling
 - [x] `silica-ls`: LSP server (tower-lsp) — diagnostics, completion, go-to-def, hover, refactoring

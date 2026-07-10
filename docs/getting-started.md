@@ -64,6 +64,30 @@ See [`tool-reference/tpt-lint.md`](tool-reference/tpt-lint.md) and
 [`tool-reference/tpt-fmt.md`](tool-reference/tpt-fmt.md) for details, or run either binary with
 `--help`.
 
+## Try the desktop IDE
+
+Everything above also works from `tpt-app`, a Tauri desktop app that bundles the editor (with
+live `.silica` diagnostics as you type), the full build pipeline, and a layout/DRC viewer into one
+window, instead of running each tool from the CLI individually.
+
+Prerequisites beyond the Rust toolchain: Node.js/npm (for the Vite frontend), and the Tauri CLI:
+
+```sh
+cargo install tauri-cli --version "^2"
+```
+
+Then, from the repo root:
+
+```sh
+cd tpt-app/src-tauri
+cargo tauri dev
+```
+
+This launches a window titled "TPT Silicon IDE". Open a project folder (e.g. the `my-project`
+directory scaffolded above) to get live diagnostics, run the full build pipeline, and view
+synthesized layouts with DRC overlays. See [deployment.md](deployment.md) for building a
+distributable installer instead of running in dev mode.
+
 ## Next steps
 
 - [Language guide](language-guide.md) to learn Silica's syntax and semantics.

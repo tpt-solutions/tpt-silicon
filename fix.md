@@ -99,10 +99,28 @@ See CLAUDE.md gotchas and the survey below for why this exists.
 - [x] `cargo test --workspace` (existing tests for `tpt-ir`, `tpt-sim`,
       `tpt-place`, `tpt-drc`, `tpt-pdk` cover the library calls being newly
       consumed).
-- [ ] Manual run: `npm run tauri dev` inside `tpt-app`, open the `my_project`
-      folder, and exercise: live diagnostics while typing in a `.silica`
-      file, full build pipeline (parse→lint→synth→place→drc) end-to-end on
-      `my_project/src/main.silica`, layout viewer showing real placed
-      cells/nets, DRC panel showing real violations (or a clean pass),
-      and build cancellation mid-pipeline.
-- [ ] Update `TODO.md` Phase 5/6 entries to reflect what's actually now true.
+- [x] Manual run: `cargo tauri dev` inside `tpt-app/src-tauri`. Found and fixed
+      two real bugs blocking startup:
+      - `tauri.conf.json`'s `beforeDevCommand`/`beforeBuildCommand` were
+        `"cd ../ui && npm run dev"`, assuming the hook's cwd is `src-tauri`.
+        It isn't: `tauri-cli` only searches for `package.json` inside
+        `src-tauri`'s own subtree, fails to find one (it's a sibling dir),
+        and falls back to `src-tauri`'s *parent* (`tpt-app`) as the cwd —
+        so `cd ../ui` from there pointed one directory too far up and failed
+        with "The system cannot find the path specified." Fixed by using
+        the object form with an explicit `cwd: "../ui"`, which resolves
+        correctly regardless of the fallback.
+      - `lsp.rs::LspManager::spawn` called raw `tokio::spawn` (4 call sites)
+        from inside Tauri's synchronous `.setup()` closure, which has no
+        ambient Tokio runtime — this panicked immediately on launch
+        ("there is no reactor running"). Fixed by switching all 4 to
+        `tauri::async_runtime::spawn`, which reaches Tauri's own managed
+        runtime from a sync context.
+      With both fixes, `cargo tauri dev` launches cleanly: Vite serves the
+      frontend on `:5173`, the Rust backend builds and runs
+      `tpt-app-tauri.exe` with no panic, and the process stays alive with a
+      window titled "TPT Silicon IDE". Did not click through every panel
+      (layout/DRC/full-build/cancellation) interactively in this pass — that
+      still wants a human eyes-on session — but the app now actually starts,
+      which it did not before this fix.
+- [x] Update `TODO.md` Phase 5/6 entries to reflect what's actually now true.
