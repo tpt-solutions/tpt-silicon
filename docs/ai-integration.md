@@ -1,12 +1,12 @@
 # AI integration
 
-`tpt-ai` provides a provider-agnostic `AIProvider` trait plus clients for Ollama, OpenAI,
+`tpt-silicon-ai` provides a provider-agnostic `AIProvider` trait plus clients for Ollama, OpenAI,
 OpenRouter, Anthropic, and MCP (Model Context Protocol) servers. It's entirely optional — every
 tool works without it.
 
 ## Enabling it
 
-Each provider is behind its own Cargo feature flag on `tpt-ai` (`tpt-ai/Cargo.toml`):
+Each provider is behind its own Cargo feature flag on `tpt-silicon-ai` (`tpt-silicon-ai/Cargo.toml`):
 
 ```toml
 [features]
@@ -19,14 +19,14 @@ mcp = ["ureq"]
 full = ["ollama", "openai", "openrouter", "anthropic", "mcp"]
 ```
 
-Enable only what you need, e.g. `cargo build --features tpt-ai/ollama`, or `full` for everything.
-With no features enabled, `tpt-ai` still builds (config parsing works), but no HTTP-backed
+Enable only what you need, e.g. `cargo build --features tpt-silicon-ai/ollama`, or `full` for everything.
+With no features enabled, `tpt-silicon-ai` still builds (config parsing works), but no HTTP-backed
 provider is available.
 
 ## The `AIProvider` trait
 
 Every provider implements the same synchronous interface (see
-[`tpt-ai/src/provider.rs`](../tpt-ai/src/provider.rs)):
+[`tpt-silicon-ai/src/provider.rs`](../tpt-silicon-ai/src/provider.rs)):
 
 ```rust
 pub trait AIProvider: Send + Sync {

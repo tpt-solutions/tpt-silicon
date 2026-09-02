@@ -8,7 +8,7 @@ four sections.
 
 ## `[ai]`
 
-Configures the optional AI integration (`tpt-ai`). Covered in depth in
+Configures the optional AI integration (`tpt-silicon-ai`). Covered in depth in
 [AI integration](ai-integration.md); summary:
 
 ```toml
@@ -29,7 +29,7 @@ waveform_analysis = false
 
 ## `[lint]`
 
-Controls `tpt-lint` / `silica-lint`:
+Controls `tpt-silicon-lint` / `tpt-silica-lint`:
 
 ```toml
 [lint]
@@ -40,12 +40,12 @@ Controls `tpt-lint` / `silica-lint`:
 max_line_length = 0   # 0 = unlimited
 ```
 
-Run `tpt-lint --list-rules` (see [tool-reference/tpt-lint.md](tool-reference/tpt-lint.md)) to see
+Run `tpt-silicon-lint --list-rules` (see [tool-reference/tpt-silicon-lint.md](tool-reference/tpt-silicon-lint.md)) to see
 every available rule id.
 
 ## `[fmt]`
 
-Controls `tpt-fmt` / `silica-fmt`:
+Controls `tpt-silicon-fmt` / `tpt-silica-fmt`:
 
 ```toml
 [fmt]
@@ -57,7 +57,7 @@ modernize_always = false   # always @*/@(posedge ...) -> always_comb/always_ff
 
 ## `[build]`
 
-Controls `silica build`:
+Controls `tpt-silica build`:
 
 ```toml
 [build]
@@ -66,6 +66,6 @@ optimization = "area"       # supported: "area", "speed", "power"
 # backend = "verilog"       # supported: "verilog", "tptir"
 ```
 
-This is also the `[build]` section written into `Silica.toml` by `silica new` (see
+This is also the `[build]` section written into `Silica.toml` by `tpt-silica new` (see
 [Getting started](getting-started.md)) — project-level manifests and the global
 `tpt-silicon.toml` share the same `target`/`optimization` vocabulary.

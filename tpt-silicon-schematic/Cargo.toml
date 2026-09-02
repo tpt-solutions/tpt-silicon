@@ -1,0 +1,19 @@
+[package]
+name = "tpt-silicon-schematic"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Schematic capture for TPT Silicon: graph-based netlist, hierarchical sheets, symbol editor, and netlist export into TPT IR"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tpt-silicon-ir = { workspace = true }
+tpt-silicon-layout = { workspace = true }
+
+[dev-dependencies]
+tpt-silicon-pdk = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "tpt-silicon-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "TPT Silicon unified desktop IDE"
+
+[lib]
+name = "tpt_silicon_app"
+path = "src/lib.rs"
+
+[dependencies]
+
+[lints]
+workspace = true

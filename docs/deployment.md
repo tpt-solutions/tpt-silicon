@@ -28,15 +28,15 @@ building a one-off binary without cutting a release.
 cargo build --release --workspace
 ```
 
-Binaries land in `target/release/`. Crates that produce a binary: `silica-cli` (binary name
-`silica`), `tpt-parse`, `tpt-lint`, `tpt-fmt`, `tpt-doc`, `tpt-synth`, `tpt-sim`, `tpt-test`,
-`tpt-place`, `tpt-drc`, and `tpt-pkg` (binary name `tpt`). Build a single one with
+Binaries land in `target/release/`. Crates that produce a binary: `tpt-silica-cli` (binary name
+`tpt-silica`), `tpt-silicon-parse`, `tpt-silicon-lint`, `tpt-silicon-fmt`, `tpt-silicon-doc`, `tpt-silicon-synth`, `tpt-silicon-sim`, `tpt-silicon-test`,
+`tpt-silicon-place`, `tpt-silicon-drc`, and `tpt-silicon-pkg` (binary name `tpt`). Build a single one with
 `cargo build --release -p <crate>`.
 
 ## Installing a single tool
 
 ```sh
-cargo install --path silica-cli
+cargo install --path tpt-silica-cli
 ```
 
 Installs to `~/.cargo/bin` (make sure that's on `PATH`). Use `--force` to reinstall/upgrade after
@@ -44,14 +44,14 @@ pulling new changes. Repeat for any other tool crate you want available globally
 
 ## Building the desktop app (Tauri bundle)
 
-The desktop IDE (`tpt-app/`) is a Tauri 2 app: Rust backend in `tpt-app/src-tauri/`, Vite/React
-frontend in `tpt-app/ui/`.
+The desktop IDE (`tpt-app/`) is a Tauri 2 app: Rust backend in `tpt-silicon-app/src-tauri/`, Vite/React
+frontend in `tpt-silicon-app/ui/`.
 
 ### Prerequisites
 
-- Node.js/npm, for the frontend build (`tpt-app/src-tauri/tauri.conf.json`'s
-  `beforeBuildCommand` runs `npm run build` in `tpt-app/ui`).
-- The Tauri CLI, matching the `tauri = "2"` dependency in `tpt-app/src-tauri/Cargo.toml`:
+- Node.js/npm, for the frontend build (`tpt-silicon-app/src-tauri/tauri.conf.json`'s
+  `beforeBuildCommand` runs `npm run build` in `tpt-silicon-app/ui`).
+- The Tauri CLI, matching the `tauri = "2"` dependency in `tpt-silicon-app/src-tauri/Cargo.toml`:
   ```sh
   cargo install tauri-cli --version "^2"
   ```
@@ -59,13 +59,13 @@ frontend in `tpt-app/ui/`.
 ### Build
 
 ```sh
-cd tpt-app/src-tauri
+cd tpt-silicon-app/src-tauri
 cargo tauri build
 ```
 
 ### Output artifacts
 
-Per `tpt-app/src-tauri/tauri.conf.json`'s `bundle` config (`targets: "all"`):
+Per `tpt-silicon-app/src-tauri/tauri.conf.json`'s `bundle` config (`targets: "all"`):
 
 | OS | Artifact |
 |---|---|

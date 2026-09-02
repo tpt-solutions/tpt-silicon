@@ -22,8 +22,8 @@ cargo clippy --workspace --all-targets -- -D warnings  # CI denies warnings
 
 CI runs in this order: fmt → clippy → build → test. All must pass.
 
-- Run a single crate's tests: `cargo test -p tpt-synth` (or any crate name).
-- Run a single test: `cargo test -p tpt-synth const_fold::tests::test_name`.
+- Run a single crate's tests: `cargo test -p tpt-silicon-synth` (or any crate name).
+- Run a single test: `cargo test -p tpt-silicon-synth const_fold::tests::test_name`.
 - Always run `cargo fmt --all` before committing.
 - `rustfmt.toml`: edition 2021, `max_width = 100`, `use_small_heuristics = "Max"`.
 - Workspace clippy: `clippy::all = "warn"` in root `Cargo.toml`; CI promotes to `-D warnings`.
@@ -37,27 +37,27 @@ truth here avoids the two tables drifting out of sync, as they previously did.
 
 ## Entry points
 
-- **`silica-cli`** (`silica` binary): the main Silica frontend. Subcommands: `parse`, `check`, `build --backend verilog|tptir`, `new <name> --template counter|fifo|uart|blank`.
+- **`tpt-silica-cli`** (`tpt-silica` binary): the main Silica frontend. Subcommands: `parse`, `check`, `build --backend verilog|tptir`, `new <name> --template counter|fifo|uart|blank`.
 - Each `tpt-*` tool crate also has its own `main.rs` binary.
-- `silica build --backend tptir` produces `.tptir` bincode files consumed by `tpt-synth`/`tpt-sim`/`tpt-test`.
-- `tpt-place` takes synthesized `.tptir` and produces a physical layout (with `--layout-out` for GDSII).
-- `tpt-drc` checks a layout against PDK design rules.
-- `tpt-app`: `src-tauri/` is the Rust backend, `ui/` is a Vite + React + Tailwind frontend (`npm install`/`npm run dev` inside `tpt-app/ui`); not yet wired to `tpt-lint`/an LSP.
+- `tpt-silica build --backend tptir` produces `.tptir` bincode files consumed by `tpt-silicon-synth`/`tpt-silicon-sim`/`tpt-silicon-test`.
+- `tpt-silicon-place` takes synthesized `.tptir` and produces a physical layout (with `--layout-out` for GDSII).
+- `tpt-silicon-drc` checks a layout against PDK design rules.
+- `tpt-app`: `src-tauri/` is the Rust backend, `ui/` is a Vite + React + Tailwind frontend (`npm install`/`npm run dev` inside `tpt-silicon-app/ui`); not yet wired to `tpt-silicon-lint`/an LSP.
 
 ## Testing
 
 - **123+ inline tests** across the tool crates using `#[cfg(test)]` modules — no separate `tests/` directories except one integration test.
-- **Integration test**: `silica-verilog/tests/examples.rs` — compiles all three example `.silica` programs end-to-end to Verilog.
+- **Integration test**: `tpt-silica-verilog/tests/examples.rs` — compiles all three example `.silica` programs end-to-end to Verilog.
 - **Benchmarks**: `benches/benches/pipeline.rs` — criterion benchmarks on `examples/*.silica` (counter, fifo, uart_tx). Uses `include_str!` for source. External comparison via `hyperfine` against Yosys/Verilator (not repo dependencies).
 
 ## Gotchas
 
-- `tpt-wave` is a **stub** — `src/lib.rs` has a design note but no implementation. Don't expect it to compile meaningful code.
-- `tpt-sim` has an optional **Cranelift JIT** feature (`--features jit`). Off by default — pulls heavy deps. The interpreter works without it.
-- `silica-tptir` lower is the bridge between Silica's internal IR and the shared TPT IR. Changes to either IR format require updating this crate.
+- `tpt-silicon-wave` is a **stub** — `src/lib.rs` has a design note but no implementation. Don't expect it to compile meaningful code.
+- `tpt-silicon-sim` has an optional **Cranelift JIT** feature (`--features jit`). Off by default — pulls heavy deps. The interpreter works without it.
+- `tpt-silica-tptir` lower is the bridge between Silica's internal IR and the shared TPT IR. Changes to either IR format require updating this crate.
 - Benchmarks reference `examples/*.silica` via `include_str!` — moving those files breaks bench compilation.
 - `Silica.toml` manifest support is parsed but dependency resolution is deferred (per TODO.md Backlog).
-- `tpt-pdk` uses `LazyLock` for static cell data (Rust edition 2021 — `static` items can't call non-const functions).
-- `tpt-drc` uses `rstar` crate (v0.13) for R-tree spatial indexing — `AABB::from_corners` not `from_min_max`.
-- `tpt-place` and `tpt-drc` both depend on `tpt-layout` but are independent of each other.
+- `tpt-silicon-pdk` uses `LazyLock` for static cell data (Rust edition 2021 — `static` items can't call non-const functions).
+- `tpt-silicon-drc` uses `rstar` crate (v0.13) for R-tree spatial indexing — `AABB::from_corners` not `from_min_max`.
+- `tpt-silicon-place` and `tpt-silicon-drc` both depend on `tpt-silicon-layout` but are independent of each other.
 - `tpt-app` (Phase 5) is a separate Rust/Node toolchain (Tauri 2 + Vite/React) layered on top of the workspace; it is not yet integrated with the lint/format tools it will eventually host.

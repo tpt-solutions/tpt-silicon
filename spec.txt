@@ -37,38 +37,38 @@ Every tool is custom-built. No external EDA dependencies.
 
 | Tool | Purpose | Replaces | Why It's Better |
 |------|---------|----------|-----------------|
-| **tpt-parse** | Verilog/SystemVerilog parser and AST | Yosys frontend, Verilator parser | Faster parsing, better error messages, incremental parsing |
-| **tpt-lint** | Static analysis and linting | Verilator lint, verilator --lint-only | AI-assisted suggestions, auto-fix, configurable rules |
-| **tpt-fmt** | Code formatter | (nothing exists) | Prettier for Verilog, consistent style, auto-format on save |
-| **tpt-synth** | Logic synthesis (Verilog → gate netlist) | Yosys | Faster synthesis, better optimization, Rust-native IR |
-| **tpt-sim** | Cycle-accurate simulation | Verilator, Icarus Verilog | 10-50x faster, JIT compilation, integrated waveform output |
-| **tpt-wave** | Waveform viewer and analyzer | GTKWave | Modern UI, measurements, AI debugging, collaborative |
-| **tpt-place** | Placement and routing | OpenROAD | Specialized optimizers, visual feedback, faster convergence |
-| **tpt-drc** | Design rule checking | Magic | Real-time checking, visual overlay, auto-fix suggestions |
-| **tpt-doc** | Documentation generator | (nothing good exists) | Auto-generate from code, block diagrams, API docs |
-| **tpt-test** | Testbench generation and coverage | (manual process) | Auto-generate from interfaces, coverage analysis |
+| **tpt-silicon-parse** | Verilog/SystemVerilog parser and AST | Yosys frontend, Verilator parser | Faster parsing, better error messages, incremental parsing |
+| **tpt-silicon-lint** | Static analysis and linting | Verilator lint, verilator --lint-only | AI-assisted suggestions, auto-fix, configurable rules |
+| **tpt-silicon-fmt** | Code formatter | (nothing exists) | Prettier for Verilog, consistent style, auto-format on save |
+| **tpt-silicon-synth** | Logic synthesis (Verilog → gate netlist) | Yosys | Faster synthesis, better optimization, Rust-native IR |
+| **tpt-silicon-sim** | Cycle-accurate simulation | Verilator, Icarus Verilog | 10-50x faster, JIT compilation, integrated waveform output |
+| **tpt-silicon-wave** | Waveform viewer and analyzer | GTKWave | Modern UI, measurements, AI debugging, collaborative |
+| **tpt-silicon-place** | Placement and routing | OpenROAD | Specialized optimizers, visual feedback, faster convergence |
+| **tpt-silicon-drc** | Design rule checking | Magic | Real-time checking, visual overlay, auto-fix suggestions |
+| **tpt-silicon-doc** | Documentation generator | (nothing good exists) | Auto-generate from code, block diagrams, API docs |
+| **tpt-silicon-test** | Testbench generation and coverage | (manual process) | Auto-generate from interfaces, coverage analysis |
 
 ### Tool Relationships
 Verilog Source Code
 │
 ▼
-tpt-parse ──→ AST (Abstract Syntax Tree)
+tpt-silicon-parse ──→ AST (Abstract Syntax Tree)
 │
-├──→ tpt-lint (static analysis)
-├──→ tpt-fmt (formatting)
-├──→ tpt-doc (documentation)
-├──→ tpt-test (testbench generation)
-│
-▼
-tpt-synth ──→ Gate Netlist (TPT IR)
-│
-├──→ tpt-sim (simulation + tpt-wave)
+├──→ tpt-silicon-lint (static analysis)
+├──→ tpt-silicon-fmt (formatting)
+├──→ tpt-silicon-doc (documentation)
+├──→ tpt-silicon-test (testbench generation)
 │
 ▼
-tpt-place ──→ Physical Layout (GDSII)
+tpt-silicon-synth ──→ Gate Netlist (TPT IR)
+│
+├──→ tpt-silicon-sim (simulation + tpt-silicon-wave)
 │
 ▼
-tpt-drc ──→ DRC Clean Layout
+tpt-silicon-place ──→ Physical Layout (GDSII)
+│
+▼
+tpt-silicon-drc ──→ DRC Clean Layout
 
 ---
 
@@ -137,7 +137,7 @@ Incremental: Changes to one module don't invalidate the entire IR
 Serializable: IR can be saved to disk, shared between tools
 Versioned: IR format is versioned for forward/backward compatibility
 4. Individual Tool Specifications
-4.1 tpt-parse: Verilog Parser
+4.1 tpt-silicon-parse: Verilog Parser
 Purpose: Parse Verilog/SystemVerilog into TPT AST
 Key Features:
 Full IEEE 1364-2005 Verilog support
@@ -153,7 +153,7 @@ Architecture:
 Hand-written recursive descent parser (faster than parser generators)
 Arena-based memory allocation (fast, no fragmentation)
 Parallel file parsing (multiple files parsed simultaneously)
-4.2 tpt-synth: Logic Synthesis
+4.2 tpt-silicon-synth: Logic Synthesis
 Purpose: Transform Verilog AST into optimized gate-level netlist
 Key Features:
 Technology-independent optimization (boolean simplification, constant folding)
@@ -171,7 +171,7 @@ Multi-threaded optimization passes
 SSA (Static Single Assignment) form for combinational logic
 Graph-based representation for fast traversal
 Memoization of optimization results
-4.3 tpt-sim: Cycle-Accurate Simulator
+4.3 tpt-silicon-sim: Cycle-Accurate Simulator
 Purpose: Simulate designs at RTL and gate level
 Key Features:
 Event-driven simulation (only evaluate changed signals)
@@ -179,7 +179,7 @@ JIT compilation to native code (via Cranelift)
 Four-state simulation (0, 1, X, Z)
 SystemVerilog assertions support
 VCD/FST waveform output
-Integrated with tpt-wave (stream waveforms in real-time)
+Integrated with tpt-silicon-wave (stream waveforms in real-time)
 Co-simulation interface (connect to external models)
 Performance Target:
 10-50x faster than Verilator for large designs
@@ -190,11 +190,11 @@ Two-phase evaluation (combinational then sequential)
 JIT compilation via Cranelift (Rust-native JIT)
 Parallel event processing (multi-core simulation)
 Memory-mapped signal storage (cache-friendly)
-4.4 tpt-wave: Waveform Viewer
+4.4 tpt-silicon-wave: Waveform Viewer
 Purpose: Visualize and analyze simulation waveforms
 Key Features:
 Modern dark-mode UI (Tauri + React)
-Real-time streaming from tpt-sim (view while simulating)
+Real-time streaming from tpt-silicon-sim (view while simulating)
 Zoom, pan, cursors, measurements
 Protocol decoders (UART, SPI, I2C, JTAG, custom)
 Signal grouping and filtering
@@ -210,7 +210,7 @@ GPU-accelerated rendering (WebGPU via Tauri)
 Chunked waveform loading (don't load entire file into memory)
 Compressed waveform storage (FST format + custom compression)
 Virtual scrolling (only render visible signals)
-4.5 tpt-place: Placement and Routing
+4.5 tpt-silicon-place: Placement and Routing
 Purpose: Transform gate netlist into physical layout
 Key Features:
 Global placement (analytical, force-directed)
@@ -233,7 +233,7 @@ Multi-threaded placement (partition design, place in parallel)
 GPU-accelerated routing (maze routing on GPU)
 Incremental updates (don't re-route unchanged areas)
 Real-time visualization during optimization
-4.6 tpt-drc: Design Rule Checker
+4.6 tpt-silicon-drc: Design Rule Checker
 Purpose: Verify physical layout against fabrication rules
 Key Features:
 Real-time DRC (check as you edit layout)
@@ -251,7 +251,7 @@ Architecture:
 Spatial indexing (R-tree for fast polygon queries)
 Parallel rule evaluation (different rules run on different cores)
 Incremental checking (only recheck modified regions)
-4.7 tpt-lint: Static Analyzer
+4.7 tpt-silicon-lint: Static Analyzer
 Purpose: Find bugs, style issues, and optimization opportunities in Verilog code
 Key Features:
 200+ built-in rules (coding style, potential bugs, synthesis issues)
@@ -261,10 +261,10 @@ AI-assisted suggestions (optional)
 CI/CD integration (JSON output for automated pipelines)
 Metrics reporting (complexity, coverage, quality scores)
 Architecture:
-AST-based analysis (operates on tpt-parse output)
+AST-based analysis (operates on tpt-silicon-parse output)
 Dataflow analysis (track signal propagation)
 Parallel rule evaluation
-4.8 tpt-test: Testbench Generator
+4.8 tpt-silicon-test: Testbench Generator
 Purpose: Auto-generate testbenches and measure coverage
 Key Features:
 Generate testbenches from module interfaces
@@ -274,7 +274,7 @@ Code coverage (line, branch, toggle, FSM)
 Assertion generation from specifications
 Regression test management
 Coverage-driven verification (stop when coverage targets met)
-4.9 tpt-doc: Documentation Generator
+4.9 tpt-silicon-doc: Documentation Generator
 Purpose: Auto-generate documentation from designs
 Key Features:
 Extract documentation from code comments
@@ -295,28 +295,28 @@ AI can enhance (but never replace) any tool:
 Tool
 AI Enhancement
 Provider Agnostic
-tpt-parse
+tpt-silicon-parse
 Error message improvement, code suggestions
 ✅
-tpt-lint
+tpt-silicon-lint
 Bug pattern detection, fix suggestions
 ✅
-tpt-synth
+tpt-silicon-synth
 Optimization strategy selection
 ✅
-tpt-sim
+tpt-silicon-sim
 Test case generation, failure analysis
 ✅
-tpt-wave
+tpt-silicon-wave
 Signal anomaly detection, root cause analysis
 ✅
-tpt-place
+tpt-silicon-place
 Placement strategy, timing optimization hints
 ✅
-tpt-test
+tpt-silicon-test
 Testbench generation, coverage gap analysis
 ✅
-tpt-doc
+tpt-silicon-doc
 Documentation writing, diagram generation
 ✅
 5.3 MCP Client Architecture
@@ -362,13 +362,13 @@ waveform_analysis = false
 │              (Tauri - Rust Backend + React Frontend)        │
 ├─────────────────────────────────────────────────────────────┤
 │  Frontend (React + TypeScript + WebGPU)                     │
-│  ├─ Monaco Editor (code editing, tpt-lint integration)      │
+│  ├─ Monaco Editor (code editing, tpt-silicon-lint integration)      │
 │  ├─ Schematic Editor (visual design)                        │
-│  ├─ tpt-wave (waveform viewer, WebGPU rendering)            │
-│  ├─ Layout Editor (tpt-drc overlay)                         │
+│  ├─ tpt-silicon-wave (waveform viewer, WebGPU rendering)            │
+│  ├─ Layout Editor (tpt-silicon-drc overlay)                         │
 │  ├─ Build Dashboard (progress, logs, errors)                │
 │  ├─ AI Assistant Panel (optional, collapsible)              │
-│  └─ Documentation Viewer (tpt-doc output)                   │
+│  └─ Documentation Viewer (tpt-silicon-doc output)                   │
 ├─────────────────────────────────────────────────────────────┤
 │  Backend (Rust)                                             │
 │  ├─ Tool Orchestrator                                       │
@@ -402,7 +402,7 @@ Error Handling: thiserror + anyhow + miette (beautiful errors)
 CLI: clap
 Testing: cargo test + proptest (property-based testing)
 Benchmarking: criterion
-7.2 JIT Compiler (for tpt-sim)
+7.2 JIT Compiler (for tpt-silicon-sim)
 JIT Backend: Cranelift (Rust-native, fast compilation)
 Alternative: LLVM via inkwell (for maximum performance)
 7.3 Desktop App
@@ -410,7 +410,7 @@ Framework: Tauri v2
 Frontend: React 18 + TypeScript
 Editor: Monaco Editor
 Styling: Tailwind CSS
-Rendering: WebGPU (for tpt-wave)
+Rendering: WebGPU (for tpt-silicon-wave)
 Build: Vite
 7.4 Data Structures
 Arena Allocation: bumpalo (fast, no fragmentation)
@@ -420,31 +420,31 @@ Concurrent Maps: dashmap
 8. Development Roadmap
 Phase 1: Parser + Linter + Formatter (Months 1-4)
 Goal: Best-in-class Verilog parsing and analysis
-tpt-parse: Full Verilog-2005 parser
-tpt-parse: Incremental parsing engine
-tpt-lint: 50 core rules
-tpt-fmt: Code formatter
-tpt-doc: Basic documentation generator
+tpt-silicon-parse: Full Verilog-2005 parser
+tpt-silicon-parse: Incremental parsing engine
+tpt-silicon-lint: 50 core rules
+tpt-silicon-fmt: Code formatter
+tpt-silicon-doc: Basic documentation generator
 CLI tools with beautiful error output
 Unit tests and benchmarks
 Phase 2: Synthesis + Simulation (Months 4-10)
 Goal: Fastest open-source synthesis and simulation
 TPT IR design and implementation
-tpt-synth: Technology-independent optimization
-tpt-synth: Technology mapping (SkyWater 130nm)
-tpt-sim: Event-driven simulation engine
-tpt-sim: JIT compilation via Cranelift
-tpt-wave: Waveform viewer (WebGPU)
-tpt-test: Basic testbench generation
+tpt-silicon-synth: Technology-independent optimization
+tpt-silicon-synth: Technology mapping (SkyWater 130nm)
+tpt-silicon-sim: Event-driven simulation engine
+tpt-silicon-sim: JIT compilation via Cranelift
+tpt-silicon-wave: Waveform viewer (WebGPU)
+tpt-silicon-test: Basic testbench generation
 Performance benchmarks vs Yosys/Verilator
 Phase 3: Physical Design (Months 10-16)
 Goal: Integrated place & route + DRC
-tpt-place: Global placement (analytical)
-tpt-place: Detailed placement (legalization)
-tpt-place: Global routing
-tpt-place: Detailed routing
-tpt-drc: Design rule checking
-tpt-drc: Layout vs. schematic
+tpt-silicon-place: Global placement (analytical)
+tpt-silicon-place: Detailed placement (legalization)
+tpt-silicon-place: Global routing
+tpt-silicon-place: Detailed routing
+tpt-silicon-drc: Design rule checking
+tpt-silicon-drc: Layout vs. schematic
 PDK support (SkyWater 130nm)
 GDSII export
 Phase 4: Desktop App + Integration (Months 16-20)

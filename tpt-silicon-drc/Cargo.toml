@@ -1,0 +1,25 @@
+[package]
+name = "tpt-silicon-drc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "TPT Silicon design rule checker"
+
+[[bin]]
+name = "tpt-silicon-drc"
+path = "src/main.rs"
+
+[dependencies]
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
+tpt-silicon-pdk = { path = "../tpt-silicon-pdk" }
+tpt-silicon-layout = { path = "../tpt-silicon-layout" }
+rstar = "0.13"
+clap = { version = "4", features = ["derive"] }
+log = "0.4"
+thiserror = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[lints]
+workspace = true

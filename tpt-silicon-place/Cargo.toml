@@ -1,0 +1,23 @@
+[package]
+name = "tpt-silicon-place"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "TPT Silicon place and route"
+
+[[bin]]
+name = "tpt-silicon-place"
+path = "src/main.rs"
+
+[dependencies]
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
+tpt-silicon-pdk = { path = "../tpt-silicon-pdk" }
+tpt-silicon-layout = { path = "../tpt-silicon-layout" }
+tpt-silicon-plugin = { path = "../tpt-silicon-plugin" }
+clap = { version = "4", features = ["derive"] }
+log = "0.4"
+thiserror = "1.0"
+
+[lints]
+workspace = true

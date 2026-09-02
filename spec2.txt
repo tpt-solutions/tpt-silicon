@@ -23,7 +23,7 @@ To clearly delineate the new system-level/PCB tooling from the existing silicon/
 ### A. `tpt-silicon-schematic` (New)
 *   **Purpose:** Graph-based schematic capture and symbol management.
 *   **Key Features:** Vector-based symbol editor, hierarchical sheet support, and netlist generation.
-*   **Integration:** Exports a typed netlist directly into `tpt-ir`, treating components as high-level instances.
+*   **Integration:** Exports a typed netlist directly into `tpt-silicon-ir`, treating components as high-level instances.
 
 ### B. `tpt-silicon-pcb` (New)
 *   **Purpose:** PCB-specific physical design abstractions.
@@ -42,7 +42,7 @@ To clearly delineate the new system-level/PCB tooling from the existing silicon/
 
 ## 3. Data Model Extensions
 
-### Extend `tpt-ir` (Fabric Links)
+### Extend `tpt-silicon-ir` (Fabric Links)
 To support AI fabrics and zero-copy, the core Intermediate Representation must evolve beyond simple "nets".
 
 ```rust
@@ -61,7 +61,7 @@ pub struct FabricConstraints {
     pub min_bandwidth_gbps: f32,
 }
 
-Extend tpt-layout (PCB Primitives)
+Extend tpt-silicon-layout (PCB Primitives)
 Add PCB-specific geometric primitives to the existing R-tree spatial index.
 
 pub enum Primitive {
@@ -110,7 +110,7 @@ pub struct SmpExporter {
 
 impl ManufacturingExporter for SmpExporter {
     fn export(&self, layout: &TptLayout, stackup: &Stackup, ir: &TptIr) -> Result<Vec<u8>, CamError> {
-        // 1. Extract semantic intent from tpt-ir (FabricLinks, constraints)
+        // 1. Extract semantic intent from tpt-silicon-ir (FabricLinks, constraints)
         let semantic_netlist = self.extract_intent(ir);
         
         // 2. Run tpt-telos proofs to generate the verification manifest
@@ -134,7 +134,7 @@ pub fn export_board(layout: &TptLayout, stackup: &Stackup, ir: &TptIr, target: E
 By leveraging SMP and the Rust engine's speed, we fundamentally change the manufacturing workflow:
 Real-Time "Shift-Left" DRC: tpt-silicon-cam pings the fab’s live capability API. If PCBWay updates their minimum via drill size, your EDA tool updates instantly. The fab's exact CAM algorithms run locally in Rust while the user is routing, eliminating the "CAM rejection email" loop.
 Multiplayer CAM Review: For edge-cases, tpt-app initiates a secure WebRTC session. The fab's CAM engineer and the hardware designer join the exact same 3D WebGPU canvas in their browsers to inspect the board in real-time.
-AI-Driven Yield Prediction: Using tpt-ai, the UI displays a Yield Heatmap. It warns the user if a trace passes DRC but has a low historical yield probability due to local copper density, suggesting geometric tweaks before export.
+AI-Driven Yield Prediction: Using tpt-silicon-ai, the UI displays a Yield Heatmap. It warns the user if a trace passes DRC but has a low historical yield probability due to local copper density, suggesting geometric tweaks before export.
 6. The "Killer Feature" Pipeline: Real-Time Bandwidth Heatmap
 This pipeline delivers the "bandwidth heatmap" requirement, leveraging the existing stack:
 User Action: User routes a MoE interconnect or CIM power plane in tpt-app.
@@ -146,15 +146,15 @@ Rendering: The tpt-app frontend passes this buffer to a custom WebGPU Compute Sh
 Chiplet-First Co-Design (UCIe): Co-design the silicon interposer (tpt-silicon native strength) and the carrier PCB (tpt-silicon-pcb) in the same unified data model. Route micro-bumps and breakout traces in one canvas.
 Formal Verification of Physical Layout: Use tpt-telos to mathematically prove physical constraints (e.g., ensures: max_impedance(pdn, 1GHz) < 10mOhm). If the layout fails the proof, the build fails.
 Git-Native, Declarative PCBs: Store schematic/layout as declarative JSON/TOML. Run tpt drc in GitHub Actions on every PR. Provide visual diffs of PCBs in the GitHub UI.
-The "NPM for Hardware": Use tpt-pkg to build a decentralized, cryptographically signed component registry. Wrap external footprint databases in tpt-telos to guarantee they match datasheet dimensions.
+The "NPM for Hardware": Use tpt-silicon-pkg to build a decentralized, cryptographically signed component registry. Wrap external footprint databases in tpt-telos to guarantee they match datasheet dimensions.
 8. Recommended Execution Plan
 Phase 1: The Legacy Baseline (Weeks 1-4)
 Create tpt-silicon-cam. Implement GerberExporter and ExcellonExporter.
-Extend tpt-layout for basic 4-layer stackups and 2-pin footprints.
+Extend tpt-silicon-layout for basic 4-layer stackups and 2-pin footprints.
 Milestone: Draw a simple board in tpt-app, export Gerbers, and upload to PCBWay's online viewer without errors.
 Phase 2: Protocol-Aware Routing & DRC (Weeks 5-8)
-Extend tpt-ir with FabricLink.
-Update tpt-drc to check protocol constraints (e.g., PCIe skew).
+Extend tpt-silicon-ir with FabricLink.
+Update tpt-silicon-drc to check protocol constraints (e.g., PCIe skew).
 Milestone: Route a differential pair and pass DRC based on logical constraints, not just geometric spacing.
 Phase 3: The Heatmap & Physics (Weeks 9-12)
 Build tpt-silicon-si-pi (Thermal and DC IR-drop).

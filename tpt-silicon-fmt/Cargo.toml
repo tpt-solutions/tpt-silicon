@@ -1,0 +1,17 @@
+[package]
+name = "tpt-silicon-fmt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "tpt-silicon-fmt"
+path = "src/main.rs"
+
+[dependencies]
+tpt-silicon-parse = { path = "../tpt-silicon-parse" }
+clap = { version = "4", features = ["derive"] }
+
+[lints]
+workspace = true

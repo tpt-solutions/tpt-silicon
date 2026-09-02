@@ -1,0 +1,26 @@
+[package]
+name = "tpt-silicon-ai"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "TPT Silicon AI integration: provider-agnostic AI traits and clients (Ollama, OpenAI, OpenRouter, Anthropic, MCP)"
+
+[features]
+default = []
+ollama = ["ureq"]
+openai = ["ureq"]
+openrouter = ["ureq"]
+anthropic = ["ureq"]
+mcp = ["ureq"]
+full = ["ollama", "openai", "openrouter", "anthropic", "mcp"]
+
+[dependencies]
+ureq = { version = "2.12", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+thiserror = "1.0"
+
+[lints]
+workspace = true

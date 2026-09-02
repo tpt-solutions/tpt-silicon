@@ -1,34 +1,37 @@
 [workspace]
 resolver = "2"
 members = [
-    "silica-parse",
-    "silica-typecheck",
-    "silica-ir",
-    "silica-verilog",
-    "silica-cli",
-    "silica-fmt",
-    "silica-lint",
-    "silica-ls",
-    "tpt-parse",
-    "tpt-lint",
-    "tpt-fmt",
-    "tpt-doc",
-    "tpt-ir",
-    "silica-tptir",
-    "tpt-synth",
-    "tpt-sim",
-    "tpt-test",
-    "tpt-wave",
-    "tpt-pdk",
-    "tpt-layout",
-    "tpt-place",
-    "tpt-drc",
-    "tpt-plugin",
-    "tpt-ai",
-    "tpt-pkg",
+    "tpt-silica-parse",
+    "tpt-silica-typecheck",
+    "tpt-silica-ir",
+    "tpt-silica-verilog",
+    "tpt-silica-cli",
+    "tpt-silica-fmt",
+    "tpt-silica-lint",
+    "tpt-silica-ls",
+    "tpt-silicon-parse",
+    "tpt-silicon-lint",
+    "tpt-silicon-fmt",
+    "tpt-silicon-doc",
+    "tpt-silicon-ir",
+    "tpt-silica-tptir",
+    "tpt-silicon-synth",
+    "tpt-silicon-sim",
+    "tpt-silicon-test",
+    "tpt-silicon-wave",
+    "tpt-silicon-pdk",
+    "tpt-silicon-layout",
+    "tpt-silicon-pcb",
+    "tpt-silicon-cam",
+    "tpt-silicon-place",
+    "tpt-silicon-drc",
+    "tpt-silicon-plugin",
+    "tpt-silicon-ai",
+    "tpt-silicon-pkg",
+    "tpt-silicon-schematic",
     "benches",
-    "tpt-app",
-    "tpt-app/src-tauri",
+    "tpt-silicon-app",
+    "tpt-silicon-app/src-tauri",
 ]
 
 [workspace.package]
@@ -38,28 +41,31 @@ license = "Apache-2.0"
 repository = "https://github.com/tpt-solutions/tpt-silicon"
 
 [workspace.dependencies]
-silica-parse = { path = "silica-parse" }
-silica-typecheck = { path = "silica-typecheck" }
-silica-ir = { path = "silica-ir" }
-silica-verilog = { path = "silica-verilog" }
-silica-tptir = { path = "silica-tptir" }
-silica-fmt = { path = "silica-fmt" }
-silica-lint = { path = "silica-lint" }
-tpt-parse = { path = "tpt-parse" }
-tpt-ir = { path = "tpt-ir" }
-tpt-lint = { path = "tpt-lint" }
-tpt-fmt = { path = "tpt-fmt" }
-tpt-doc = { path = "tpt-doc" }
-tpt-synth = { path = "tpt-synth" }
-tpt-sim = { path = "tpt-sim" }
-tpt-test = { path = "tpt-test" }
-tpt-pdk = { path = "tpt-pdk" }
-tpt-layout = { path = "tpt-layout" }
-tpt-place = { path = "tpt-place" }
-tpt-drc = { path = "tpt-drc" }
-tpt-plugin = { path = "tpt-plugin" }
-tpt-ai = { path = "tpt-ai" }
-tpt-pkg = { path = "tpt-pkg" }
+tpt-silica-parse = { path = "tpt-silica-parse" }
+tpt-silica-typecheck = { path = "tpt-silica-typecheck" }
+tpt-silica-ir = { path = "tpt-silica-ir" }
+tpt-silica-verilog = { path = "tpt-silica-verilog" }
+tpt-silica-tptir = { path = "tpt-silica-tptir" }
+tpt-silica-fmt = { path = "tpt-silica-fmt" }
+tpt-silica-lint = { path = "tpt-silica-lint" }
+tpt-silicon-parse = { path = "tpt-silicon-parse" }
+tpt-silicon-ir = { path = "tpt-silicon-ir" }
+tpt-silicon-lint = { path = "tpt-silicon-lint" }
+tpt-silicon-fmt = { path = "tpt-silicon-fmt" }
+tpt-silicon-doc = { path = "tpt-silicon-doc" }
+tpt-silicon-synth = { path = "tpt-silicon-synth" }
+tpt-silicon-sim = { path = "tpt-silicon-sim" }
+tpt-silicon-test = { path = "tpt-silicon-test" }
+tpt-silicon-pdk = { path = "tpt-silicon-pdk" }
+tpt-silicon-layout = { path = "tpt-silicon-layout" }
+tpt-silicon-pcb = { path = "tpt-silicon-pcb" }
+tpt-silicon-cam = { path = "tpt-silicon-cam" }
+tpt-silicon-place = { path = "tpt-silicon-place" }
+tpt-silicon-drc = { path = "tpt-silicon-drc" }
+tpt-silicon-plugin = { path = "tpt-silicon-plugin" }
+tpt-silicon-ai = { path = "tpt-silicon-ai" }
+tpt-silicon-pkg = { path = "tpt-silicon-pkg" }
+tpt-silicon-schematic = { path = "tpt-silicon-schematic" }
 
 # External dependencies
 clap = { version = "4", features = ["derive"] }

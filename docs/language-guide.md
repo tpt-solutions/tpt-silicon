@@ -54,13 +54,13 @@ non-exhaustive `match` arms are compile errors rather than silent Verilog bugs. 
 
 ## From source to output
 
-`silica-cli` compiles a `.silica` file through parsing, type-checking, and lowering to either
+`tpt-silica-cli` compiles a `.silica` file through parsing, type-checking, and lowering to either
 Verilog or the shared TPT IR:
 
 ```sh
 silica check src/main.silica
 silica build src/main.silica --backend verilog   # emits .v
-silica build src/main.silica --backend tptir     # emits .tptir, for tpt-synth/tpt-sim/tpt-test
+silica build src/main.silica --backend tptir     # emits .tptir, for tpt-silicon-synth/tpt-silicon-sim/tpt-silicon-test
 ```
 
 See [Getting started](getting-started.md) for a walkthrough and the

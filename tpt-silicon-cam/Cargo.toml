@@ -1,0 +1,27 @@
+[package]
+name = "tpt-silicon-cam"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Manufacturing exporters for PCBs: Gerber (RS-274X), Excellon drill, BOM/CPL, zipped package"
+
+[dependencies]
+tpt-silicon-layout = { path = "../tpt-silicon-layout" }
+tpt-silicon-pcb = { path = "../tpt-silicon-pcb" }
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1"
+thiserror = "1.0"
+clap = { workspace = true }
+zip = { version = "0.6", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "tpt-cam"
+path = "src/bin/tpt-cam.rs"
+
+[lints]
+workspace = true

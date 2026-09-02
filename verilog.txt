@@ -380,7 +380,7 @@ $ tpt update             # Update dependencies
 $ tpt doc                # Generate documentation
 7. Implementation Tools & Architecture
 7.1 Core Toolchain Components
-Parser (silica-parse)
+Parser (tpt-silica-parse)
 Purpose: Parse Silica source code into Abstract Syntax Tree (AST)
 Implementation:
 Language: Rust
@@ -397,7 +397,7 @@ logos = "0.13"           # Fast lexer
 serde = "1.0"            # Serialization
 serde_json = "1.0"       # JSON output
 thiserror = "1.0"        # Error handling
-Type Checker (silica-typecheck)
+Type Checker (tpt-silica-typecheck)
 Purpose: Verify types, check constraints, infer types
 Implementation:
 Language: Rust
@@ -411,7 +411,7 @@ Dependencies:
 [dependencies]
 chalk = "0.9"            # Type inference engine (from Rust compiler)
 petgraph = "0.6"         # Graph algorithms (for constraint solving)
-IR Builder (silica-ir)
+IR Builder (tpt-silica-ir)
 Purpose: Convert AST to intermediate representation (IR)
 Implementation:
 Language: Rust
@@ -424,7 +424,7 @@ Serializable (can save/load IR to disk)
 Dependencies:
 [dependencies]
 bincode = "1.3"          # Binary serialization (fast IR storage)
-Verilog Backend (silica-verilog)
+Verilog Backend (tpt-silica-verilog)
 Purpose: Generate Verilog from IR
 Implementation:
 Language: Rust
@@ -433,12 +433,12 @@ Clean, readable Verilog output
 Preserves module hierarchy
 Generates testbenches
 Supports multiple Verilog dialects (Verilog-2005, SystemVerilog)
-TPT IR Backend (silica-tptir)
+TPT IR Backend (tpt-silica-tptir)
 Purpose: Generate TPT's native IR for TPT tools
 Implementation:
 Language: Rust
 Features:
-Optimized for TPT toolchain (tpt-synth, tpt-place)
+Optimized for TPT toolchain (tpt-silicon-synth, tpt-silicon-place)
 Rich metadata (timing, power, area)
 Incremental compilation support
 Simulation Backend (silica-sim)
@@ -451,7 +451,7 @@ Event-driven simulation
 JIT compilation to native code
 Integrated waveform output (VCD/FST)
 7.2 Development Tools
-Language Server (silica-ls)
+Language Server (tpt-silica-ls)
 Purpose: Provide IDE integration (VS Code, Neovim, etc.)
 Implementation:
 Language: Rust
@@ -468,7 +468,7 @@ Dependencies:
 [dependencies]
 tower-lsp = "0.20"       # LSP server framework
 tokio = "1.0"            # Async runtime
-Formatter (silica-fmt)
+Formatter (tpt-silica-fmt)
 Purpose: Format Silica code consistently
 Implementation:
 Language: Rust
@@ -477,7 +477,7 @@ Features:
 Configurable style (indentation, line length, etc.)
 Auto-format on save (via language server)
 CI integration (check formatting)
-Linter (silica-lint)
+Linter (tpt-silica-lint)
 Purpose: Find bugs, style issues, optimization opportunities
 Implementation:
 Language: Rust
@@ -523,16 +523,16 @@ Documentation Generators - Custom doc formats
 8.1 Modular Architecture
 Principle: Every component is a separate crate (Rust library)
 silica/
-├── silica-parse/        # Parser (can be used standalone)
-├── silica-typecheck/    # Type checker (can be used standalone)
-├── silica-ir/           # IR definitions (can be used standalone)
-├── silica-verilog/      # Verilog backend (can be replaced)
-├── silica-tptir/        # TPT IR backend (can be replaced)
+├── tpt-silica-parse/        # Parser (can be used standalone)
+├── tpt-silica-typecheck/    # Type checker (can be used standalone)
+├── tpt-silica-ir/           # IR definitions (can be used standalone)
+├── tpt-silica-verilog/      # Verilog backend (can be replaced)
+├── tpt-silica-tptir/        # TPT IR backend (can be replaced)
 ├── silica-sim/          # Simulation backend (can be replaced)
-├── silica-ls/           # Language server (can be used standalone)
-├── silica-fmt/          # Formatter (can be used standalone)
-├── silica-lint/         # Linter (can be extended)
-└── silica-cli/          # CLI tool (ties everything together)
+├── tpt-silica-ls/           # Language server (can be used standalone)
+├── tpt-silica-fmt/          # Formatter (can be used standalone)
+├── tpt-silica-lint/         # Linter (can be extended)
+└── tpt-silica-cli/          # CLI tool (ties everything together)
 Benefits:
 Users can use individual components (e.g., just the parser)
 Easy to replace backends (e.g., write a VHDL backend)
@@ -541,7 +541,7 @@ Independent versioning
 8.2 Configuration-Driven Behavior
 Principle: Behavior can be customized via configuration files
 Example: Custom lint rules
-# silica-lint.toml
+# tpt-silica-lint.toml
 [rules]
 naming-convention = "snake_case"
 max-module-size = 500
@@ -561,8 +561,8 @@ path = "./backends/my-backend"
 8.3 Well-Defined APIs
 Principle: All components expose clean, documented APIs
 Example: Using the parser as a library
-use silica_parse::Parser;
-use silica_ir::AST;
+use tpt_silica_parse::Parser;
+use tpt_silica_ir::AST;
 
 let source = std::fs::read_to_string("main.silica")?;
 let mut parser = Parser::new(&source);
@@ -573,7 +573,7 @@ for module in &ast.modules {
     println!("Module: {}", module.name);
 }
 Example: Writing a custom backend
-use silica_ir::IR;
+use tpt_silica_ir::IR;
 use silica_codegen::CodeGenerator;
 
 pub struct MyBackend;

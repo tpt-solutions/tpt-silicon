@@ -40,19 +40,19 @@ jobs:
         with:
           key: release-cli-${{ matrix.target }}
 
-      # tpt-app/tpt-app-tauri are bundled as native installers by the desktop-bundle job instead;
+      # tpt-silicon-app/tpt-silicon-app-tauri are bundled as native installers by the desktop-bundle job instead;
       # benches is a dev-only crate with no binary worth shipping.
       - name: Build release binaries
         run: >
           cargo build --release --workspace --target ${{ matrix.target }}
-          --exclude tpt-app --exclude tpt-app-tauri --exclude tpt-benches
+          --exclude tpt-silicon-app --exclude tpt-silicon-app-tauri --exclude tpt-silicon-benches
 
       - name: Package (Unix)
         if: matrix.os != 'windows-latest'
         run: |
           set -e
           mkdir -p dist
-          bins="silica tpt-parse tpt-lint tpt-fmt tpt-doc tpt-synth tpt-sim tpt-test tpt-place tpt-drc tpt"
+          bins="tpt-silica tpt-silica-ls tpt-silica-fmt tpt-silica-lint tpt-silicon-parse tpt-silicon-lint tpt-silicon-fmt tpt-silicon-doc tpt-silicon-synth tpt-silicon-sim tpt-silicon-test tpt-silicon-place tpt-silicon-drc tpt-silicon-pkg"
           for b in $bins; do
             src="target/${{ matrix.target }}/release/$b"
             [ -f "$src" ] && cp "$src" dist/
@@ -64,7 +64,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          $bins = "silica","tpt-parse","tpt-lint","tpt-fmt","tpt-doc","tpt-synth","tpt-sim","tpt-test","tpt-place","tpt-drc","tpt"
+          $bins = "tpt-silica","tpt-silica-ls","tpt-silica-fmt","tpt-silica-lint","tpt-silicon-parse","tpt-silicon-lint","tpt-silicon-fmt","tpt-silicon-doc","tpt-silicon-synth","tpt-silicon-sim","tpt-silicon-test","tpt-silicon-place","tpt-silicon-drc","tpt-silicon-pkg"
           foreach ($b in $bins) {
             $src = "target/${{ matrix.target }}/release/$b.exe"
             if (Test-Path $src) { Copy-Item $src dist/ }
@@ -104,13 +104,13 @@ jobs:
             librsvg2-dev \
             libssl-dev
       - name: Install frontend dependencies
-        working-directory: tpt-app/ui
+        working-directory: tpt-silicon-app/ui
         run: npm ci
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          projectPath: tpt-app
+          projectPath: tpt-silicon-app
           tagName: ${{ github.ref_name }}
           releaseName: "TPT Silicon IDE ${{ github.ref_name }}"
           releaseDraft: true

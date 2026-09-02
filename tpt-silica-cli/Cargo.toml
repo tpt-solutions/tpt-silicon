@@ -1,0 +1,27 @@
+[package]
+name = "tpt-silica-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "tpt-silica"
+path = "src/main.rs"
+
+[dependencies]
+tpt-silica-parse = { path = "../tpt-silica-parse" }
+tpt-silica-typecheck = { path = "../tpt-silica-typecheck" }
+tpt-silica-ir = { path = "../tpt-silica-ir" }
+tpt-silica-verilog = { path = "../tpt-silica-verilog" }
+tpt-silica-tptir = { path = "../tpt-silica-tptir" }
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
+clap = { version = "4", features = ["derive"] }
+toml = "0.8"
+serde = { version = "1.0", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

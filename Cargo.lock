@@ -3756,100 +3756,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "silica-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde",
- "silica-ir",
- "silica-parse",
- "silica-tptir",
- "silica-typecheck",
- "silica-verilog",
- "tempfile",
- "toml 0.8.2",
- "tpt-ir",
-]
-
-[[package]]
-name = "silica-fmt"
-version = "0.1.0"
-dependencies = [
- "clap",
- "silica-parse",
-]
-
-[[package]]
-name = "silica-ir"
-version = "0.1.0"
-dependencies = [
- "bincode",
- "serde",
- "silica-parse",
- "silica-typecheck",
-]
-
-[[package]]
-name = "silica-lint"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde",
- "serde_json",
- "silica-parse",
-]
-
-[[package]]
-name = "silica-ls"
-version = "0.1.0"
-dependencies = [
- "dashmap",
- "ropey",
- "serde",
- "serde_json",
- "silica-fmt",
- "silica-lint",
- "silica-parse",
- "tokio",
- "tower-lsp",
-]
-
-[[package]]
-name = "silica-parse"
-version = "0.1.0"
-dependencies = [
- "logos",
- "thiserror 1.0.69",
-]
-
-[[package]]
-name = "silica-tptir"
-version = "0.1.0"
-dependencies = [
- "silica-ir",
- "silica-parse",
- "silica-typecheck",
- "thiserror 1.0.69",
- "tpt-ir",
-]
-
-[[package]]
-name = "silica-typecheck"
-version = "0.1.0"
-dependencies = [
- "silica-parse",
-]
-
-[[package]]
-name = "silica-verilog"
-version = "0.1.0"
-dependencies = [
- "silica-ir",
- "silica-parse",
- "silica-typecheck",
-]
-
-[[package]]
 name = "simd-adler32"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4823,7 +4729,101 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
-name = "tpt-ai"
+name = "tpt-silica-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "tempfile",
+ "toml 0.8.2",
+ "tpt-silica-ir",
+ "tpt-silica-parse",
+ "tpt-silica-tptir",
+ "tpt-silica-typecheck",
+ "tpt-silica-verilog",
+ "tpt-silicon-ir",
+]
+
+[[package]]
+name = "tpt-silica-fmt"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "tpt-silica-parse",
+]
+
+[[package]]
+name = "tpt-silica-ir"
+version = "0.1.0"
+dependencies = [
+ "bincode",
+ "serde",
+ "tpt-silica-parse",
+ "tpt-silica-typecheck",
+]
+
+[[package]]
+name = "tpt-silica-lint"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "tpt-silica-parse",
+]
+
+[[package]]
+name = "tpt-silica-ls"
+version = "0.1.0"
+dependencies = [
+ "dashmap",
+ "ropey",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower-lsp",
+ "tpt-silica-fmt",
+ "tpt-silica-lint",
+ "tpt-silica-parse",
+]
+
+[[package]]
+name = "tpt-silica-parse"
+version = "0.1.0"
+dependencies = [
+ "logos",
+ "thiserror 1.0.69",
+]
+
+[[package]]
+name = "tpt-silica-tptir"
+version = "0.1.0"
+dependencies = [
+ "thiserror 1.0.69",
+ "tpt-silica-ir",
+ "tpt-silica-parse",
+ "tpt-silica-typecheck",
+ "tpt-silicon-ir",
+]
+
+[[package]]
+name = "tpt-silica-typecheck"
+version = "0.1.0"
+dependencies = [
+ "tpt-silica-parse",
+]
+
+[[package]]
+name = "tpt-silica-verilog"
+version = "0.1.0"
+dependencies = [
+ "tpt-silica-ir",
+ "tpt-silica-parse",
+ "tpt-silica-typecheck",
+]
+
+[[package]]
+name = "tpt-silicon-ai"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -4834,11 +4834,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "tpt-app"
+name = "tpt-silicon-app"
 version = "0.1.0"
 
 [[package]]
-name = "tpt-app-tauri"
+name = "tpt-silicon-app-tauri"
 version = "0.1.0"
 dependencies = [
  "bincode",
@@ -4848,13 +4848,6 @@ dependencies = [
  "ropey",
  "serde",
  "serde_json",
- "silica-fmt",
- "silica-ir",
- "silica-lint",
- "silica-parse",
- "silica-tptir",
- "silica-typecheck",
- "silica-verilog",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
@@ -4863,41 +4856,63 @@ dependencies = [
  "tokio",
  "tower 0.4.13",
  "tower-lsp",
- "tpt-drc",
- "tpt-ir",
- "tpt-layout",
- "tpt-lint",
- "tpt-parse",
- "tpt-pdk",
- "tpt-place",
- "tpt-sim",
- "tpt-synth",
+ "tpt-silica-fmt",
+ "tpt-silica-ir",
+ "tpt-silica-lint",
+ "tpt-silica-parse",
+ "tpt-silica-tptir",
+ "tpt-silica-typecheck",
+ "tpt-silica-verilog",
+ "tpt-silicon-drc",
+ "tpt-silicon-ir",
+ "tpt-silicon-layout",
+ "tpt-silicon-lint",
+ "tpt-silicon-parse",
+ "tpt-silicon-pdk",
+ "tpt-silicon-place",
+ "tpt-silicon-sim",
+ "tpt-silicon-synth",
 ]
 
 [[package]]
-name = "tpt-benches"
+name = "tpt-silicon-benches"
 version = "0.1.0"
 dependencies = [
  "criterion",
- "silica-ir",
- "silica-parse",
- "silica-tptir",
- "silica-typecheck",
- "tpt-ir",
- "tpt-sim",
- "tpt-synth",
+ "tpt-silica-ir",
+ "tpt-silica-parse",
+ "tpt-silica-tptir",
+ "tpt-silica-typecheck",
+ "tpt-silicon-ir",
+ "tpt-silicon-sim",
+ "tpt-silicon-synth",
 ]
 
 [[package]]
-name = "tpt-doc"
+name = "tpt-silicon-cam"
 version = "0.1.0"
 dependencies = [
  "clap",
- "tpt-parse",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tpt-silicon-ir",
+ "tpt-silicon-layout",
+ "tpt-silicon-pcb",
+ "zip",
 ]
 
 [[package]]
-name = "tpt-drc"
+name = "tpt-silicon-doc"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "tpt-silicon-parse",
+]
+
+[[package]]
+name = "tpt-silicon-drc"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -4906,21 +4921,21 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 1.0.69",
- "tpt-ir",
- "tpt-layout",
- "tpt-pdk",
+ "tpt-silicon-ir",
+ "tpt-silicon-layout",
+ "tpt-silicon-pdk",
 ]
 
 [[package]]
-name = "tpt-fmt"
+name = "tpt-silicon-fmt"
 version = "0.1.0"
 dependencies = [
  "clap",
- "tpt-parse",
+ "tpt-silicon-parse",
 ]
 
 [[package]]
-name = "tpt-ir"
+name = "tpt-silicon-ir"
 version = "0.1.0"
 dependencies = [
  "bincode",
@@ -4929,29 +4944,29 @@ dependencies = [
 ]
 
 [[package]]
-name = "tpt-layout"
+name = "tpt-silicon-layout"
 version = "0.1.0"
 dependencies = [
  "bincode",
  "serde",
  "thiserror 1.0.69",
- "tpt-ir",
- "tpt-pdk",
+ "tpt-silicon-ir",
+ "tpt-silicon-pdk",
 ]
 
 [[package]]
-name = "tpt-lint"
+name = "tpt-silicon-lint"
 version = "0.1.0"
 dependencies = [
  "clap",
  "serde",
  "serde_json",
- "tpt-ai",
- "tpt-parse",
+ "tpt-silicon-ai",
+ "tpt-silicon-parse",
 ]
 
 [[package]]
-name = "tpt-parse"
+name = "tpt-silicon-parse"
 version = "0.1.0"
 dependencies = [
  "logos",
@@ -4960,14 +4975,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "tpt-pdk"
+name = "tpt-silicon-pcb"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "thiserror 1.0.69",
+ "tpt-silicon-ir",
+ "tpt-silicon-layout",
+]
+
+[[package]]
+name = "tpt-silicon-pdk"
 version = "0.1.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
-name = "tpt-pkg"
+name = "tpt-silicon-pkg"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -4981,30 +5006,42 @@ dependencies = [
 ]
 
 [[package]]
-name = "tpt-place"
+name = "tpt-silicon-place"
 version = "0.1.0"
 dependencies = [
  "clap",
  "log",
  "thiserror 1.0.69",
- "tpt-ir",
- "tpt-layout",
- "tpt-pdk",
- "tpt-plugin",
+ "tpt-silicon-ir",
+ "tpt-silicon-layout",
+ "tpt-silicon-pdk",
+ "tpt-silicon-plugin",
 ]
 
 [[package]]
-name = "tpt-plugin"
+name = "tpt-silicon-plugin"
 version = "0.1.0"
 dependencies = [
  "thiserror 1.0.69",
- "tpt-ir",
- "tpt-layout",
- "tpt-pdk",
+ "tpt-silicon-ir",
+ "tpt-silicon-layout",
+ "tpt-silicon-pdk",
 ]
 
 [[package]]
-name = "tpt-sim"
+name = "tpt-silicon-schematic"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+ "tpt-silicon-ir",
+ "tpt-silicon-layout",
+ "tpt-silicon-pdk",
+]
+
+[[package]]
+name = "tpt-silicon-sim"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -5012,40 +5049,40 @@ dependencies = [
  "cranelift-frontend",
  "cranelift-jit",
  "cranelift-module",
- "silica-ir",
- "silica-parse",
- "silica-tptir",
- "silica-typecheck",
- "tpt-ir",
- "tpt-synth",
+ "tpt-silica-ir",
+ "tpt-silica-parse",
+ "tpt-silica-tptir",
+ "tpt-silica-typecheck",
+ "tpt-silicon-ir",
+ "tpt-silicon-synth",
 ]
 
 [[package]]
-name = "tpt-synth"
+name = "tpt-silicon-synth"
 version = "0.1.0"
 dependencies = [
  "clap",
- "silica-ir",
- "silica-parse",
- "silica-tptir",
- "silica-typecheck",
- "tpt-ai",
- "tpt-ir",
- "tpt-plugin",
+ "tpt-silica-ir",
+ "tpt-silica-parse",
+ "tpt-silica-tptir",
+ "tpt-silica-typecheck",
+ "tpt-silicon-ai",
+ "tpt-silicon-ir",
+ "tpt-silicon-plugin",
 ]
 
 [[package]]
-name = "tpt-test"
+name = "tpt-silicon-test"
 version = "0.1.0"
 dependencies = [
  "clap",
- "tpt-ir",
- "tpt-sim",
- "tpt-synth",
+ "tpt-silicon-ir",
+ "tpt-silicon-sim",
+ "tpt-silicon-synth",
 ]
 
 [[package]]
-name = "tpt-wave"
+name = "tpt-silicon-wave"
 version = "0.1.0"
 
 [[package]]
@@ -6252,6 +6289,18 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.118",
+]
+
+[[package]]
+name = "zip"
+version = "0.6.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "760394e246e4c28189f19d488c058bf16f564016aefac5d32bb1f3b51d5e9261"
+dependencies = [
+ "byteorder",
+ "crc32fast",
+ "crossbeam-utils",
+ "flate2",
 ]
 
 [[package]]

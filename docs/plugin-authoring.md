@@ -1,12 +1,12 @@
 # Plugin authoring
 
-`tpt-plugin` defines the trait/registry system used to extend `tpt-synth` (synthesis passes),
-`tpt-place` (placement passes), and lint tools (custom rules) without modifying those crates
-directly. Source: [`tpt-plugin/src/lib.rs`](../tpt-plugin/src/lib.rs).
+`tpt-silicon-plugin` defines the trait/registry system used to extend `tpt-silicon-synth` (synthesis passes),
+`tpt-silicon-place` (placement passes), and lint tools (custom rules) without modifying those crates
+directly. Source: [`tpt-silicon-plugin/src/lib.rs`](../tpt-silicon-plugin/src/lib.rs).
 
 ## Traits
 
-- **`Pass`** — a transformation on a `tpt_ir::Module` run during `tpt-synth`:
+- **`Pass`** — a transformation on a `tpt_silicon_ir::Module` run during `tpt-silicon-synth`:
   ```rust
   pub trait Pass: Send + Sync {
       fn name(&self) -> &str;
@@ -16,7 +16,7 @@ directly. Source: [`tpt-plugin/src/lib.rs`](../tpt-plugin/src/lib.rs).
   `run` returns `Ok(true)` if it changed the module. `FnPass::new(name, closure)` wraps a plain
   closure as a `Pass` without defining a new type.
 
-- **`PlacePass`** — a step in the `tpt-place` pipeline, given the module, a mutable `Layout`, and
+- **`PlacePass`** — a step in the `tpt-silicon-place` pipeline, given the module, a mutable `Layout`, and
   the target `&dyn Pdk`:
   ```rust
   pub trait PlacePass: Send + Sync {
@@ -69,9 +69,9 @@ let rules = registry.lint_rules();
 
 ## Built-in example
 
-`tpt-plugin::SpecializedPlugin` (id `"specialized-optimizers"`) bundles four built-in synthesis
+`tpt-silicon-plugin::SpecializedPlugin` (id `"specialized-optimizers"`) bundles four built-in synthesis
 passes — a systolic-array pass, a RISC-V decode pass, and two low-power passes (clock gating,
 power domains) — as a working example of the pattern. Read
-[`tpt-plugin/src/accel_systolic.rs`](../tpt-plugin/src/accel_systolic.rs),
-[`tpt-plugin/src/accel_riscv.rs`](../tpt-plugin/src/accel_riscv.rs), and
-[`tpt-plugin/src/low_power.rs`](../tpt-plugin/src/low_power.rs) for reference implementations.
+[`tpt-silicon-plugin/src/accel_systolic.rs`](../tpt-silicon-plugin/src/accel_systolic.rs),
+[`tpt-silicon-plugin/src/accel_riscv.rs`](../tpt-silicon-plugin/src/accel_riscv.rs), and
+[`tpt-silicon-plugin/src/low_power.rs`](../tpt-silicon-plugin/src/low_power.rs) for reference implementations.

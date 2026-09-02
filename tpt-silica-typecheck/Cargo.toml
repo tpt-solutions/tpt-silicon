@@ -1,0 +1,12 @@
+[package]
+name = "tpt-silica-typecheck"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+tpt-silica-parse = { path = "../tpt-silica-parse" }
+
+[lints]
+workspace = true
