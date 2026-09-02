@@ -10,6 +10,7 @@
 //!   so it composes with the rest of the silicon-side toolchain
 //!   (`tpt-silicon-synth` → `tpt-silicon-sim`, `tpt-silicon-pdk`, etc.).
 
+pub mod declarative;
 pub mod library;
 pub mod netlist;
 pub mod sheet;

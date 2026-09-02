@@ -113,8 +113,8 @@ mod tests {
             constraints: FabricConstraints::pcie_gen5(),
             diff_p_net: Some("PCIe_TX_P".into()),
         };
-        let s = serde_json::to_string(&l).unwrap();
-        let back: FabricLink = serde_json::from_str(&s).unwrap();
+        let s = bincode::serialize(&l).unwrap();
+        let back: FabricLink = bincode::deserialize(&s).unwrap();
         assert_eq!(l, back);
     }
 }

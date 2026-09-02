@@ -3,6 +3,7 @@ pub mod density;
 pub mod drc_rules;
 pub mod enclosure;
 pub mod lvs;
+pub mod protocol;
 pub mod report;
 pub mod spacing;
 pub mod spatial;
@@ -46,4 +47,9 @@ pub fn check(layout: &Layout, pdk: &impl Pdk) -> DrcResult {
 /// Run LVS check comparing layout against schematic netlist.
 pub fn check_lvs(layout: &Layout, netlist: &Module, pdk: &impl Pdk) -> lvs::LvsResult {
     lvs::lvs(layout, netlist, pdk)
+}
+
+/// Run protocol-aware DRC on the routed segments vs. the IR's fabric links.
+pub fn check_protocol(module: &Module, pairs: &[(String, protocol::RoutedPair)]) -> Vec<Violation> {
+    protocol::check_protocol(module, pairs)
 }

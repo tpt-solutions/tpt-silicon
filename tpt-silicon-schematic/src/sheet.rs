@@ -58,12 +58,7 @@ impl Sheet {
         id
     }
 
-    pub(crate) fn flatten_into(
-        &self,
-        lib: &Library,
-        prefix: &str,
-        out: &mut Flattened,
-    ) {
+    pub(crate) fn flatten_into(&self, lib: &Library, prefix: &str, out: &mut Flattened) {
         let path = join_path(prefix, &self.name);
         for c in &self.components {
             let sym = lib.get(c.symbol);
@@ -81,11 +76,15 @@ impl Sheet {
             .nets
             .iter()
             .enumerate()
-            .map(|(i, _)| (NetId(i as u32), NetId(out.nets.len() as u32 - self.nets.len() as u32 + i as u32)))
+            .map(|(i, _)| {
+                (NetId(i as u32), NetId(out.nets.len() as u32 - self.nets.len() as u32 + i as u32))
+            })
             .collect();
         for c in &self.components {
-            let comp_id = ComponentId(out.components.len() as u32 - self.components.len() as u32
-                + self.components.iter().position(|x| std::ptr::eq(x, c)).unwrap() as u32);
+            let comp_id = ComponentId(
+                out.components.len() as u32 - self.components.len() as u32
+                    + self.components.iter().position(|x| std::ptr::eq(x, c)).unwrap() as u32,
+            );
             for pin in &c.pins {
                 if let Some(net) = pin.net {
                     if let Some(&flat_net) = local_to_flat_net.get(&net) {

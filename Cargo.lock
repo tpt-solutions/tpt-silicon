@@ -4863,6 +4863,7 @@ dependencies = [
  "tpt-silica-tptir",
  "tpt-silica-typecheck",
  "tpt-silica-verilog",
+ "tpt-silicon-ai",
  "tpt-silicon-drc",
  "tpt-silicon-ir",
  "tpt-silicon-layout",
@@ -4870,7 +4871,9 @@ dependencies = [
  "tpt-silicon-parse",
  "tpt-silicon-pdk",
  "tpt-silicon-place",
+ "tpt-silicon-si-pi",
  "tpt-silicon-sim",
+ "tpt-silicon-smp",
  "tpt-silicon-synth",
 ]
 
@@ -4901,6 +4904,19 @@ dependencies = [
  "tpt-silicon-layout",
  "tpt-silicon-pcb",
  "zip",
+]
+
+[[package]]
+name = "tpt-silicon-chiplet"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+ "tpt-silicon-ir",
+ "tpt-silicon-layout",
+ "tpt-silicon-pcb",
+ "tpt-silicon-pdk",
 ]
 
 [[package]]
@@ -4995,12 +5011,14 @@ dependencies = [
 name = "tpt-silicon-pkg"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "clap",
  "hex",
  "serde",
  "serde_json",
  "sha2",
  "tempfile",
+ "thiserror 1.0.69",
  "toml 0.8.2",
  "ureq",
 ]
@@ -5041,6 +5059,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpt-silicon-si-pi"
+version = "0.1.0"
+dependencies = [
+ "rayon",
+ "serde",
+ "thiserror 1.0.69",
+ "tpt-silicon-ir",
+ "tpt-silicon-layout",
+ "tpt-silicon-pdk",
+]
+
+[[package]]
 name = "tpt-silicon-sim"
 version = "0.1.0"
 dependencies = [
@@ -5055,6 +5085,19 @@ dependencies = [
  "tpt-silica-typecheck",
  "tpt-silicon-ir",
  "tpt-silicon-synth",
+]
+
+[[package]]
+name = "tpt-silicon-smp"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+ "tpt-silicon-cam",
+ "tpt-silicon-ir",
+ "tpt-silicon-layout",
+ "ureq",
 ]
 
 [[package]]

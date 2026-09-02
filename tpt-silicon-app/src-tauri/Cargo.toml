@@ -36,6 +36,9 @@ tpt-silicon-place = { path = "../../tpt-silicon-place" }
 tpt-silicon-drc = { path = "../../tpt-silicon-drc" }
 tpt-silicon-pdk = { path = "../../tpt-silicon-pdk" }
 tpt-silicon-layout = { path = "../../tpt-silicon-layout" }
+tpt-silicon-si-pi = { path = "../../tpt-silicon-si-pi" }
+tpt-silicon-smp = { path = "../../tpt-silicon-smp" }
+tpt-silicon-ai = { path = "../../tpt-silicon-ai" }
 
 # LSP integration
 tower-lsp = "0.20"

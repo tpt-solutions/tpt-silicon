@@ -10,11 +10,13 @@
 
 pub mod config;
 pub mod provider;
+pub mod yield_heatmap;
 
 pub use config::AIConfig;
 pub use provider::{
     AIProvider, AnalysisResult, CompletionRequest, CompletionResponse, ProviderError,
 };
+pub use yield_heatmap::{predict_yield, LayoutFeatures, YieldHeatmap};
 
 #[cfg(feature = "ollama")]
 pub mod ollama;

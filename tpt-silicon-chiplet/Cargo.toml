@@ -1,0 +1,20 @@
+[package]
+name = "tpt-silicon-chiplet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Chiplet-first co-design: UCIe interposer model that co-designs silicon micro-bumps and carrier-PCB breakout traces in one data structure."
+
+[dependencies]
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
+tpt-silicon-layout = { path = "../tpt-silicon-layout" }
+tpt-silicon-pcb = { path = "../tpt-silicon-pcb" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tpt-silicon-pdk = { path = "../tpt-silicon-pdk" }
+
+[lints]
+workspace = true

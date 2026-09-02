@@ -1,0 +1,19 @@
+[package]
+name = "tpt-silicon-si-pi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Signal-integrity and power-integrity solvers: DC/transient IR-drop (MNA), 2D/2.5D FDM impedance, thermal diffusion. Pure Rust, parallelised with rayon."
+
+[dependencies]
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
+tpt-silicon-layout = { path = "../tpt-silicon-layout" }
+serde = { workspace = true }
+thiserror = { workspace = true }
+rayon = "1.10"
+
+[dev-dependencies]
+tpt-silicon-pdk = { path = "../tpt-silicon-pdk" }
+
+[lints]
+workspace = true

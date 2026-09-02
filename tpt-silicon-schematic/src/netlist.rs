@@ -10,9 +10,7 @@
 //! netlist round-trip format-agnostic — both ASIC cells and behavioural
 //! sub-circuits flow through the same TPT IR pipeline.
 
-use tpt_silicon_ir::{
-    Module, NetId, NetRef, Port, PortDirection, Program, Signal, SignalKind, Ty,
-};
+use tpt_silicon_ir::{Module, NetId, NetRef, Port, PortDirection, Program, Signal, SignalKind, Ty};
 
 use crate::Flattened;
 
@@ -25,8 +23,7 @@ pub fn export_program(flat: &Flattened) -> Program {
     let mut m = Module::new(&top_name);
 
     // One signal per net, in stable order matching the flat net list.
-    let mut net_index: std::collections::HashMap<String, NetId> =
-        std::collections::HashMap::new();
+    let mut net_index: std::collections::HashMap<String, NetId> = std::collections::HashMap::new();
     for net in &flat.nets {
         let id = m.signals.len() as NetId;
         m.signals.push(Signal {
@@ -45,7 +42,14 @@ pub fn export_program(flat: &Flattened) -> Program {
         let pin_names: Vec<String> = flat
             .pins
             .iter()
-            .filter(|p| p.component.0 as usize == flat.components.iter().position(|c| c.full_path == comp.full_path).unwrap_or(0))
+            .filter(|p| {
+                p.component.0 as usize
+                    == flat
+                        .components
+                        .iter()
+                        .position(|c| c.full_path == comp.full_path)
+                        .unwrap_or(0)
+            })
             .map(|p| p.pin_name.clone())
             .collect();
         let connections: Vec<(String, NetRef)> = pin_names
@@ -55,21 +59,23 @@ pub fn export_program(flat: &Flattened) -> Program {
                     .iter()
                     .filter(|p| {
                         p.component.0 as usize
-                            == flat.components.iter().position(|c| c.full_path == comp.full_path).unwrap_or(0)
+                            == flat
+                                .components
+                                .iter()
+                                .position(|c| c.full_path == comp.full_path)
+                                .unwrap_or(0)
                     })
-                    .map(|p| NetRef::Net(*net_index.get(
-                        &flat.nets[p.net.0 as usize].name,
-                    ).unwrap_or(&0))),
+                    .map(|p| {
+                        NetRef::Net(*net_index.get(&flat.nets[p.net.0 as usize].name).unwrap_or(&0))
+                    }),
             )
             .map(|(n, r)| (n.clone(), r))
             .collect();
-        m.body.push(tpt_silicon_ir::IrNode::Instance(
-            tpt_silicon_ir::Instance {
-                name: comp.full_path.clone(),
-                module: comp.symbol.clone(),
-                connections,
-            },
-        ));
+        m.body.push(tpt_silicon_ir::IrNode::Instance(tpt_silicon_ir::Instance {
+            name: comp.full_path.clone(),
+            module: comp.symbol.clone(),
+            connections,
+        }));
     }
 
     // Expose the top-level nets as ports on the schematic module so downstream

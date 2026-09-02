@@ -50,6 +50,11 @@ fn main() {
             commands::layout::load_layout,
             commands::layout::run_drc_check,
             commands::layout::get_cell_library,
+            commands::sipi::solve_thermal,
+            commands::sipi::solve_impedance,
+            commands::smp::get_fab_capabilities,
+            commands::smp::export_smp,
+            commands::smp::predict_yield_heatmap,
             commands::tools::check_tools,
             lsp_send,
         ])

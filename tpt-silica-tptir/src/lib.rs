@@ -142,6 +142,7 @@ fn lower_module(
         ports,
         signals,
         body,
+        fabric: Vec::new(),
         metadata: tpt_silicon_ir::Metadata {
             source_location: None,
             timing: m

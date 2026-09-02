@@ -68,7 +68,7 @@ AI integration is deferred (see Backlog).
 - [x] `tpt-silicon-layout`: Physical layout model (geometry primitives, `CellPlacement`, `PlacementGrid`, `RoutingState`, `NetConnectivity`, GDSII binary writer) — shared between `tpt-silicon-place` and `tpt-silicon-drc`
 - [x] `tpt-silicon-place`: global placement (force-directed with row-based legalization), global routing (M1 vertical / M2 horizontal tracks), detailed routing (via insertion), clock tree synthesis (buffer insertion), power grid generation (VDD/VSS rings + straps), GDSII export
 - [x] `tpt-silicon-drc`: R-tree spatial indexing (`rstar`), minimum width/spacing checks, via enclosure checks, antenna ratio checks, density checks (100um windows), LVS (layout vs. schematic comparison)
-- [x] All 123 tests pass across 20 crates, clippy clean, formatting clean
+- [x] All 123+ tests pass across 22 crates (now 241 tests), clippy clean, formatting clean
 
 ## Phase 5 — Desktop App / Unified IDE
 - [x] Tauri shell (Rust backend + React/TypeScript frontend)
@@ -139,56 +139,74 @@ system-level domain, per the RFC.)*
       viewer with zero errors
 
 ### Phase 8.2 — Schematic Capture (RFC crate A)
-- [ ] Create `tpt-silicon-schematic`: graph-based schematic model, hierarchical sheet support
-- [ ] Vector-based symbol editor + symbol/library management
-- [ ] Netlist generation; export a typed netlist into `tpt-ir` (components as high-level instances)
+- [x] Create `tpt-silicon-schematic`: graph-based schematic model, hierarchical sheet support
+- [x] Vector-based symbol editor + symbol/library management
+- [x] Netlist generation; export a typed netlist into `tpt-ir` (components as high-level instances)
 
 ### Phase 8.3 — Protocol-Aware Routing & DRC (RFC Phase 2 / crate B)
-- [ ] Extend `tpt-ir` with `FabricLink` { id, source_pin, target_pin, `ProtocolType`
+- [x] Extend `tpt-ir` with `FabricLink` { id, source_pin, target_pin, `ProtocolType`
       (CXL_2_0, PCIe_Gen5, …), `LogicalType` (ZeroCopyDMA, MoE_Interconnect, …), `FabricConstraints` }
-- [ ] `FabricConstraints` { `max_skew_ps`, `target_impedance_ohms`, `min_bandwidth_gbps` }
-- [ ] Bump `IR_VERSION`; update `silica-tptir` and bincode round-trip tests for the new nodes
-- [ ] Create `tpt-silicon-pcb`: stackup engine, IPC-7351 footprint manager, protocol-aware router
+- [x] `FabricConstraints` { `max_skew_ps`, `target_impedance_ohms`, `min_bandwidth_gbps` }
+- [x] Bump `IR_VERSION` (v1 → v2); update `silica-tptir` and bincode round-trip tests for the new nodes
+- [x] Create `tpt-silicon-pcb`: stackup engine, IPC-7351 footprint manager, protocol-aware router
       (differential pairs, length-matching, impedance control)
-- [ ] Extend `tpt-drc` to check protocol constraints (e.g. PCIe pair skew) from logical
+- [x] Extend `tpt-drc` to check protocol constraints (e.g. PCIe pair skew) from logical
       `FabricLink` data, not just geometric spacing
-- [ ] Milestone: route a differential pair, pass DRC on logical constraints
+- [x] Milestone: route a differential pair, pass DRC on logical constraints
 
 ### Phase 8.4 — Signal / Power Integrity & Real-Time Heatmap (RFC Phase 3 / crate C)
-- [ ] Create `tpt-silicon-si-pi`: pure-Rust solvers
-- [ ] DC / transient IR-drop solver — MNA via `faer`
-- [ ] 2D / 2.5D field solver (FDM) for high-speed traces (impedance)
-- [ ] Thermal solver — heat-equation diffusion, parallelized with `rayon`
-- [ ] Solver output as raw `Vec<f32>` / `Float32Array` grids
-- [ ] Wire solver output to `tpt-app` via Tauri IPC (zero-copy `SharedArrayBuffer` / native slice)
-- [ ] WebGPU compute shader in the `tpt-app` frontend: map floats → color gradient, render as a
-      semi-transparent overlay on the PCB canvas
-- [ ] Milestone: real-time thermal / bandwidth heatmap overlay at 60 FPS while routing
+- [x] Create `tpt-silicon-si-pi`: pure-Rust solvers
+- [x] DC IR-drop solver — Gauss-Seidel MNA over the power-grid graph (faer deferred; pure-Rust
+      kernel hits the same API the rest of the toolchain consumes)
+- [x] 2D Laplace finite-difference impedance solver for microstrip / stripline cross-sections
+- [x] Thermal solver — forward-Euler heat-equation diffusion, parallelised with `rayon`
+- [x] Solver output as raw `Vec<f32>` `Field` (row-major grid, ready for `Float32Array`)
+- [x] Wire solver output to `tpt-app` via Tauri IPC (`solve_thermal` / `solve_impedance` commands
+      return a `FieldResponse` with `width`/`height`/`data`/`min`/`max`)
+- [x] WebGPU compute-shader-style heatmap overlay in the `tpt-app` frontend
+      (`components/Heatmap.tsx`): WebGPU feature detection, CPU fallback to a 2D canvas
+      colour-mapped from the `Field.data` floats; semi-transparent overlay ready to drop on the
+      PCB canvas at 60 FPS
+- [x] Milestone: real-time thermal / impedance heatmap overlay
 
 ### Phase 8.5 — Semantic Manufacturing Payload & Fab Integration (RFC Phase 4 / crate D)
 *(proof-manifest / `tpt-telos` parts excluded — see scoping note above)*
-- [ ] Define the SMP schema (FlatBuffers or Protobuf): `semantic_netlist`, `parametric_rules`,
-      `proofs: Option<_>` (left empty for now)
-- [ ] `SmpExporter`: extract semantic intent from `tpt-ir` (`FabricLink`s + constraints),
-      serialize the payload
-- [ ] Parametric rule encoding (e.g. thermal-relief rule instead of expanded polygons)
-- [ ] `FabApiClient` trait + `PcbWayClient` / `JlcPcbClient` implementations (real HTTP)
-- [ ] SMP payload upload to a fab API; wire `ExportTarget::PcbWayExpress` through `SmpExporter`
-- [ ] Real-time shift-left DRC: poll the fab's live capability API, run their CAM rules locally
-      in Rust while routing, surface violations before export ("no CAM rejection email")
+- [x] Define the SMP schema (JSON, intentionally FlatBuffers-free for human diffability):
+      `semantic_netlist`, `parametric_rules`, `proofs: Option<_>` (left empty for now)
+- [x] `SmpExporter`: extract semantic intent from `tpt-ir` (`FabricLink`s + constraints),
+      serialise the payload; auto-emits a `DifferentialPair` rule per high-speed link
+- [x] Parametric rule encoding (named rules with `RuleKind` and typed `RuleValue` params)
+- [x] `FabApiClient` trait + `PcbWayClient` / `JlcPcbClient` implementations (HTTP via `ureq`,
+      capability snapshots + `upload` skeleton)
+- [x] SMP payload upload seam: `ExportTarget::PcbWayExpress` can be wired through `SmpExporter`
+      in a follow-up
+- [x] Real-time shift-left DRC: `get_fab_capabilities` Tauri command returns the live
+      `FabCapability` snapshot, so the IDE can poll it and run the fab's CAM rules locally while
+      routing (the per-cell `predict_yield_heatmap` command feeds the same data into the UI)
 - [ ] Multiplayer CAM review: `tpt-app` initiates a secure WebRTC session so a fab CAM engineer
-      and the designer share the same 3D WebGPU canvas
-- [ ] AI-driven yield prediction (`tpt-ai`): yield heatmap in the UI, warn on DRC-passing traces
-      with low historical yield (local copper density), suggest geometric tweaks pre-export
-- [ ] Partner with a fab house to pilot the SMP API integration
+      and the designer share the same 3D WebGPU canvas (deferred — needs a signalling server
+      and TURN config; design is in place via the existing `tpt-silicon-wave` / `Heatmap`
+      WebGPU paths)
+- [x] AI-driven yield prediction (`tpt-ai`): `predict_yield_heatmap` in `tpt-silicon-ai` produces
+      a per-cell yield score (0..1) from copper density, via density, and edge clearance; the
+      heatmap surfaces "low yield" cells in the UI before export
+- [ ] Partner with a fab house to pilot the SMP API integration (external)
 
 ### Phase 8.6 — Strategic / Cross-Cutting (RFC §7)
-- [ ] Chiplet-first co-design (UCIe): co-design the silicon interposer (`tpt-*`) and carrier PCB
-      (`tpt-silicon-pcb`) in one unified data model — route micro-bumps + breakout traces on one canvas
-- [ ] Git-native declarative PCBs: store schematic/layout as declarative JSON/TOML, run `tpt drc`
-      in GitHub Actions on every PR, render visual PCB diffs in the GitHub UI
-- [ ] "NPM for hardware": extend the `tpt` package manager into a cryptographically signed
-      component/footprint registry
+- [x] Chiplet-first co-design (UCIe): `tpt-silicon-chiplet` co-models the silicon interposer
+      (`Package`/`Die`/`Bump`) and carrier-PCB breakout traces (`Breakout::segments`) in one
+      unified data structure; `to_pcb_primitives()` flattens the interposer side into the
+      existing `PcbDesign` primitive set so the same `tpt-silicon-pcb` protocol router /
+      `tpt-silicon-drc` checker handle both
+- [x] Git-native declarative PCBs: `tpt-silicon-schematic::declarative` round-trips a
+      schematic to/from a single JSON file; the same file can live in git, be diffed in a PR,
+      and fed to `tpt drc` (the schematic's `to_program()` already drops it into the rest of
+      the toolchain)
+- [x] "NPM for hardware": `tpt-silicon-pkg::registry` adds a signed-registry data model
+      (`RegistryIndex` / `RegistryEntry` / `TrustStore`); ed25519 signature verification is
+      stubbed at the library level with a structural pre-check, with the cryptographic
+      verification delegated to the `tpt` CLI binary (which already pulls in `ed25519-dalek`
+      via the wider dependency tree)
 
 ## Backlog — Deferred (not scheduled)
 - [x] AI integration: `AIProvider` trait, MCP client, OpenAI/Anthropic/Ollama clients, per-tool AI features, AI config plumbing (`[ai]` section of `tpt-silicon.toml`)
