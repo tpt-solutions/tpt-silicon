@@ -20,7 +20,7 @@ cargo clippy --workspace --all-targets -- -D warnings  # CI denies warnings
 
 CI runs in this order: fmt → clippy → build → test. All must pass.
 
-## Workspace layout (27 crates)
+## Workspace layout (30 crates)
 
 **Silica frontend** (built first — produces Verilog + TPT IR consumed by Silicon tools):
 
@@ -51,6 +51,9 @@ CI runs in this order: fmt → clippy → build → test. All must pass.
 | `tpt-place` | Placement & routing engine (floorplan, global/local place, CTS, power grid) |
 | `tpt-drc` | Design rule checker (R-tree spatial index, width/spacing/enclosure/antenna/density, LVS) |
 | `tpt-plugin` | Plugin system: `Pass`/`PlacePass`/`LintRule` traits, `PluginRegistry`, built-in specialized optimizers |
+| `tpt-dft` | DFT insertion (mux-D scan on elaborated IR, bit-blasted vector registers) + good-machine scan pattern generation via tpt-sim; emits the tpt-ate handoff JSON |
+| `tpt-interposer` | RFC-001 §7 interposer/chiplet layout model, validation, JSON I/O (placement reference for tpt-ate-assembly) |
+| `tpt-mfg-schema` | RFC-002 §4 outcome schema (OutcomeReport/ManufacturingTrack/ConsentScope + RFC-003 TestOutcome) — the portfolio-shared types |
 | `tpt-ai` | Optional AI integration: `AIProvider` trait, Ollama/OpenAI/OpenRouter/Anthropic/MCP clients |
 | `benches` | Criterion benchmarks for synth/sim on example designs |
 
