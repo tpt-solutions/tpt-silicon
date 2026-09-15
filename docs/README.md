@@ -11,13 +11,13 @@ front door; start here for anything deeper.
 ## Pages
 
 - [Getting started](getting-started.md) — install the toolchain, scaffold a project with
-  `silica new`, run your first build/lint/format.
+  `tpt-silica new`, run your first build/lint/format.
 - [Language guide](language-guide.md) — an overview of the Silica language, linking to the
   authoritative spec.
 - [Tool reference](tool-reference/README.md) — one page per Silicon tool binary.
 - [Plugin authoring](plugin-authoring.md) — writing custom synthesis passes, placement passes, and
-  lint rules with `tpt-plugin`.
-- [AI integration](ai-integration.md) — configuring `tpt-ai` providers (Ollama, OpenAI,
+  lint rules with `tpt-silicon-plugin`.
+- [AI integration](ai-integration.md) — configuring `tpt-silicon-ai` providers (Ollama, OpenAI,
   OpenRouter, Anthropic, MCP).
 - [Deployment](deployment.md) — building release binaries, installing tools, and bundling the
   desktop app.

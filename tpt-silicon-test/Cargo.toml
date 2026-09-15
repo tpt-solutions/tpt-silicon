@@ -1,0 +1,19 @@
+[package]
+name = "tpt-silicon-test"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "tpt-silicon-test"
+path = "src/main.rs"
+
+[dependencies]
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
+tpt-silicon-sim = { path = "../tpt-silicon-sim" }
+tpt-silicon-synth = { path = "../tpt-silicon-synth" }
+clap = { version = "4", features = ["derive"] }
+
+[lints]
+workspace = true

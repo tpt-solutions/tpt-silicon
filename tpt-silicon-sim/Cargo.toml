@@ -1,0 +1,34 @@
+[package]
+name = "tpt-silicon-sim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "tpt-silicon-sim"
+path = "src/main.rs"
+
+[dependencies]
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
+tpt-silicon-synth = { path = "../tpt-silicon-synth" }
+clap = { version = "4", features = ["derive"] }
+cranelift-jit = { version = "0.133.1", optional = true }
+cranelift-module = { version = "0.133.1", optional = true }
+cranelift-codegen = { version = "0.133.1", optional = true }
+cranelift-frontend = { version = "0.133.1", optional = true }
+
+[dev-dependencies]
+tpt-silica-parse = { path = "../tpt-silica-parse" }
+tpt-silica-typecheck = { path = "../tpt-silica-typecheck" }
+tpt-silica-ir = { path = "../tpt-silica-ir" }
+tpt-silica-tptir = { path = "../tpt-silica-tptir" }
+
+[lints]
+workspace = true
+
+[features]
+# Opt-in native-codegen fast path (see src/jit.rs). Off by default: pulls in
+# the full cranelift toolchain, which is a heavy dependency tree for a
+# correctness-first interpreter that already works without it.
+jit = ["dep:cranelift-jit", "dep:cranelift-module", "dep:cranelift-codegen", "dep:cranelift-frontend"]

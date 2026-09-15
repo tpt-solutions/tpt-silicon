@@ -1,0 +1,15 @@
+[package]
+name = "tpt-silica-ir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+tpt-silica-parse = { path = "../tpt-silica-parse" }
+tpt-silica-typecheck = { path = "../tpt-silica-typecheck" }
+serde = { version = "1.0", features = ["derive"] }
+bincode = "1.3"
+
+[lints]
+workspace = true

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
 
 env:
@@ -27,7 +27,7 @@ jobs:
         run: cargo test --workspace
 
   desktop-app-smoke:
-    # Compiling tpt-app-tauri only proves it builds — it doesn't catch runtime-only failures
+    # Compiling tpt-silicon-app-tauri only proves it builds — it doesn't catch runtime-only failures
     # (config errors, panics on startup) that a plain `cargo build` can't see. This job actually
     # launches the built binary headlessly and checks it stays up.
     #
@@ -56,24 +56,24 @@ jobs:
             libssl-dev \
             xvfb
       - name: Build frontend
-        working-directory: tpt-app/ui
+        working-directory: tpt-silicon-app/ui
         run: |
           npm ci
           npm run build
       - name: Build app binary
-        run: cargo build -p tpt-app-tauri
+        run: cargo build -p tpt-silicon-app-tauri
       - name: Smoke-test app launch
         run: |
           set +e
           # A plain `cargo build` (no `cargo tauri dev`/`--cfg dev`) makes the binary load the
           # bundled `frontendDist` (built above) instead of the `devUrl` dev server, so it can run
           # standalone here with no Vite process involved.
-          xvfb-run -a timeout 30s ./target/debug/tpt-app-tauri
+          xvfb-run -a timeout 30s ./target/debug/tpt-silicon-app-tauri
           code=$?
           # 124 means `timeout` had to kill it — i.e. it was still running and healthy.
           # Any other exit code means it crashed or errored out before the deadline.
           if [ "$code" -ne 124 ]; then
-            echo "tpt-app-tauri exited early with code $code — expected it to still be running at the 30s mark"
+            echo "tpt-silicon-app-tauri exited early with code $code — expected it to still be running at the 30s mark"
             exit 1
           fi
-          echo "tpt-app-tauri stayed up for 30s without crashing."
+          echo "tpt-silicon-app-tauri stayed up for 30s without crashing."

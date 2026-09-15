@@ -8,17 +8,17 @@
 
 ## Architecture Decision: Project Structure
 
-**Decision**: Create a new workspace member `tpt-app` rather than converting `tpt-wave` into the Tauri shell.
+**Decision**: Create a new workspace member `tpt-app` rather than converting `tpt-silicon-wave` into the Tauri shell.
 
-**Rationale**: Tauri v2 expects a specific `src-tauri/Cargo.toml` + frontend structure. Shoehorning this into `tpt-wave` would break the workspace convention where each crate is a focused tool library. Instead:
+**Rationale**: Tauri v2 expects a specific `src-tauri/Cargo.toml` + frontend structure. Shoehorning this into `tpt-silicon-wave` would break the workspace convention where each crate is a focused tool library. Instead:
 
 - `tpt-app/` — the Tauri desktop app (new workspace member)
   - `src-tauri/` — Rust backend binary + library (`lib.rs` = IPC commands)
   - `ui/` — React + TypeScript + Vite frontend
-- `tpt-wave/` — waveform-specific backend logic (library crate, no binary)
+- `tpt-silicon-wave/` — waveform-specific backend logic (library crate, no binary)
   - Provides `WaveformSession`, VCD chunking, protocol decoder types
-  - `tpt-app` depends on `tpt-wave` for waveform panel backend
-- The `tpt-wave` crate stays in the workspace as a library consumed by `tpt-app`
+  - `tpt-app` depends on `tpt-silicon-wave` for waveform panel backend
+- The `tpt-silicon-wave` crate stays in the workspace as a library consumed by `tpt-app`
 
 This keeps every existing crate unchanged and follows Tauri v2 conventions.
 
@@ -31,10 +31,10 @@ This keeps every existing crate unchanged and follows Tauri v2 conventions.
 | 5.1 | Tauri Shell | App window, dev server, hot reload | Small | — |
 | 5.2 | Monaco Editor | Code editing, file open/save, Silica syntax | Medium | 5.1 |
 | 5.3 | Build Dashboard | IPC commands for all tools, progress UI | Large | 5.1 |
-| 5.4 | Lint Integration | Real-time diagnostics in Monaco from tpt-lint | Medium | 5.2, 5.3 |
-| 5.5 | tpt-wave Panel | Waveform viewer (Canvas first, WebGPU later) | Large | 5.3 |
+| 5.4 | Lint Integration | Real-time diagnostics in Monaco from tpt-silicon-lint | Medium | 5.2, 5.3 |
+| 5.5 | tpt-silicon-wave Panel | Waveform viewer (Canvas first, WebGPU later) | Large | 5.3 |
 | 5.6 | Layout + DRC Panel | Layout visualization, DRC violation overlay | Large | 5.3 |
-| 5.7 | Documentation Viewer | Render tpt-doc Markdown output | Small | 5.3 |
+| 5.7 | Documentation Viewer | Render tpt-silicon-doc Markdown output | Small | 5.3 |
 | 5.8 | Project Management | File watching, build config, project save/load | Medium | 5.1 |
 | 5.9 | Packaging | Cross-platform installers (Win/Mac/Linux) | Medium | All above |
 
@@ -84,9 +84,9 @@ tpt-app/
 ### Files to Modify
 
 - `Cargo.toml` (workspace root): Add `"tpt-app"` to `[workspace] members`
-- `tpt-wave/Cargo.toml`: Add dependencies on `tpt-ir`, `serde`, `serde_json` (prep for 5.5)
+- `tpt-silicon-wave/Cargo.toml`: Add dependencies on `tpt-silicon-ir`, `serde`, `serde_json` (prep for 5.5)
 
-### Rust Backend (`tpt-app/src-tauri/src/main.rs`)
+### Rust Backend (`tpt-silicon-app/src-tauri/src/main.rs`)
 
 ```rust
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -101,7 +101,7 @@ fn main() {
 }
 ```
 
-### React Frontend (`tpt-app/ui/src/App.tsx`)
+### React Frontend (`tpt-silicon-app/ui/src/App.tsx`)
 
 ```tsx
 function App() {
@@ -147,7 +147,7 @@ function App() {
 **`tpt-app/Cargo.toml`**:
 ```toml
 [package]
-name = "tpt-app"
+name = "tpt-silicon-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -200,8 +200,8 @@ workspace = true
 
 ### Verification
 
-1. `cargo build -p tpt-app` compiles the Rust backend
-2. `cd tpt-app/ui && npm install && npm run dev` starts the Vite dev server
+1. `cargo build -p tpt-silicon-app` compiles the Rust backend
+2. `cd tpt-silicon-app/ui && npm install && npm run dev` starts the Vite dev server
 3. `cargo tauri dev` (from `tpt-app/`) launches the desktop window
 4. Window shows "TPT Silicon IDE" welcome screen
 5. Hot reload works: edit `App.tsx`, see changes without restarting
@@ -215,7 +215,7 @@ workspace = true
 ### Files to Create
 
 ```
-tpt-app/ui/src/
+tpt-silicon-app/ui/src/
 ├── components/
 │   ├── Editor/
 │   │   ├── EditorPanel.tsx            # Monaco editor wrapper
@@ -236,11 +236,11 @@ tpt-app/ui/src/
 
 ### Files to Modify
 
-- `tpt-app/ui/package.json`: Add `@monaco-editor/react` dependency
-- `tpt-app/src-tauri/src/lib.rs`: Add file I/O IPC commands
-- `tpt-app/src-tauri/Cargo.toml`: Add `tauri-plugin-fs` if not present
+- `tpt-silicon-app/ui/package.json`: Add `@monaco-editor/react` dependency
+- `tpt-silicon-app/src-tauri/src/lib.rs`: Add file I/O IPC commands
+- `tpt-silicon-app/src-tauri/Cargo.toml`: Add `tauri-plugin-fs` if not present
 
-### Rust Backend Commands (`tpt-app/src-tauri/src/commands/file_io.rs`)
+### Rust Backend Commands (`tpt-silicon-app/src-tauri/src/commands/file_io.rs`)
 
 ```rust
 use serde::{Deserialize, Serialize};
@@ -284,7 +284,7 @@ pub fn list_directory(path: String) -> Result<Vec<String>, String> {
 }
 ```
 
-### Silica Monarch Tokenizer (`tpt-app/ui/src/languages/silica.ts`)
+### Silica Monarch Tokenizer (`tpt-silicon-app/ui/src/languages/silica.ts`)
 
 This defines syntax highlighting for Silica files. Key token categories:
 
@@ -424,22 +424,22 @@ interface FileState {
 ### Files to Create
 
 ```
-tpt-app/src-tauri/src/
+tpt-silicon-app/src-tauri/src/
 ├── commands/
 │   ├── mod.rs                          # Re-exports all commands
 │   ├── file_io.rs                      # (from 5.2)
-│   ├── lint.rs                         # tpt-lint IPC wrapper
-│   ├── fmt.rs                          # tpt-fmt IPC wrapper
-│   ├── synth.rs                        # tpt-synth IPC wrapper
-│   ├── sim.rs                          # tpt-sim IPC wrapper
-│   ├── doc.rs                          # tpt-doc IPC wrapper
-│   ├── drc.rs                          # tpt-drc IPC wrapper
-│   ├── place.rs                        # tpt-place IPC wrapper
+│   ├── lint.rs                         # tpt-silicon-lint IPC wrapper
+│   ├── fmt.rs                          # tpt-silicon-fmt IPC wrapper
+│   ├── synth.rs                        # tpt-silicon-synth IPC wrapper
+│   ├── sim.rs                          # tpt-silicon-sim IPC wrapper
+│   ├── doc.rs                          # tpt-silicon-doc IPC wrapper
+│   ├── drc.rs                          # tpt-silicon-drc IPC wrapper
+│   ├── place.rs                        # tpt-silicon-place IPC wrapper
 │   └── pipeline.rs                     # Build orchestrator
 ├── state.rs                            # Shared app state (Arc<Mutex<>>)
 └── events.rs                           # Tauri event emission helpers
 
-tpt-app/ui/src/
+tpt-silicon-app/ui/src/
 ├── components/
 │   ├── Dashboard/
 │   │   ├── BuildDashboard.tsx          # Main dashboard panel
@@ -457,9 +457,9 @@ tpt-app/ui/src/
 
 ### Files to Modify
 
-- `tpt-app/src-tauri/Cargo.toml`: Add all tool crate dependencies
-- `tpt-app/src-tauri/src/lib.rs`: Register all IPC commands
-- `tpt-app/src-tauri/src/main.rs`: Set up shared state, event system
+- `tpt-silicon-app/src-tauri/Cargo.toml`: Add all tool crate dependencies
+- `tpt-silicon-app/src-tauri/src/lib.rs`: Register all IPC commands
+- `tpt-silicon-app/src-tauri/src/main.rs`: Set up shared state, event system
 
 ### Rust Backend: Tool Wrappers
 
@@ -467,7 +467,7 @@ Each tool gets a thin IPC command that wraps the existing lib.rs API. Pattern:
 
 ```rust
 // commands/lint.rs
-use tpt_lint::{lint, all_rules, Finding, LintCtx, Severity};
+use tpt_silicon_lint::{lint, all_rules, Finding, LintCtx, Severity};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -481,7 +481,7 @@ pub struct LintDiagnostic {
 
 #[tauri::command]
 pub fn run_lint(source: String, filename: String) -> Result<Vec<LintDiagnostic>, String> {
-    let (file, diags) = tpt_parse::parse(&source);
+    let (file, diags) = tpt_silicon_parse::parse(&source);
     if !diags.is_empty() {
         return Err(format!("Parse errors: {:?}", diags));
     }
@@ -516,8 +516,8 @@ pub struct SynthResult {
 
 #[tauri::command]
 pub fn run_synth(ir_bytes: Vec<u8>) -> Result<SynthResult, String> {
-    let program = tpt_ir::from_bytes(&ir_bytes).map_err(|e| e.to_string())?;
-    let result = tpt_synth::synthesize(&program);
+    let program = tpt_silicon_ir::from_bytes(&ir_bytes).map_err(|e| e.to_string())?;
+    let result = tpt_silicon_synth::synthesize(&program);
     Ok(SynthResult {
         modules: result.modules.len(),
         total_gates: result.modules.iter().map(|m| m.body.len()).sum(),
@@ -537,16 +537,16 @@ pub async fn run_sim(
     clock: String,
     cycles: u64,
 ) -> Result<(), String> {
-    let program = tpt_ir::from_bytes(&ir_bytes).map_err(|e| e.to_string())?;
+    let program = tpt_silicon_ir::from_bytes(&ir_bytes).map_err(|e| e.to_string())?;
     let module = program.modules.into_iter().next()
         .ok_or("No modules in program")?;
 
     tokio::task::spawn_blocking(move || {
-        let mut sim = tpt_sim::Simulator::new(module);
+        let mut sim = tpt_silicon_sim::Simulator::new(module);
         let clock_net = sim.net_id(&clock);
 
         for cycle in 0..cycles {
-            sim.clock_edge(&clock, tpt_ir::Edge::Pos);
+            sim.clock_edge(&clock, tpt_silicon_ir::Edge::Pos);
             sim.eval_comb();
             sim.tick(&clock);
 
@@ -555,7 +555,7 @@ pub async fn run_sim(
                 .enumerate()
                 .map(|(id, sig)| {
                     let val = sim.state.get(&(id as u32)).copied()
-                        .unwrap_or(tpt_sim::Value::x(sig.ty.width));
+                        .unwrap_or(tpt_silicon_sim::Value::x(sig.ty.width));
                     (sig.name.clone(), val.to_string())
                 })
                 .collect();
@@ -606,10 +606,10 @@ pub struct DrcViolation {
 
 #[tauri::command]
 pub fn run_drc(layout_json: String) -> Result<DrcReport, String> {
-    let layout: tpt_layout::Layout = serde_json::from_str(&layout_json)
+    let layout: tpt_silicon_layout::Layout = serde_json::from_str(&layout_json)
         .map_err(|e| e.to_string())?;
-    let pdk = tpt_pdk::Sky130Hd;
-    let result = tpt_drc::check(&layout, &pdk);
+    let pdk = tpt_silicon_pdk::Sky130Hd;
+    let result = tpt_silicon_drc::check(&layout, &pdk);
 
     Ok(DrcReport {
         total_violations: result.summary.total_violations,
@@ -666,7 +666,7 @@ pub async fn run_pipeline(
         name: "parse".into(), status: "running".into(), message: None,
     }]).ok();
 
-    let (file, diags) = tpt_parse::parse(&source);
+    let (file, diags) = tpt_silicon_parse::parse(&source);
     if !diags.is_empty() {
         app.emit("pipeline-update", vec![PipelineStep {
             name: "parse".into(), status: "error".into(),
@@ -731,7 +731,7 @@ pub struct FileState {
 ### Files to Create
 
 ```
-tpt-app/ui/src/
+tpt-silicon-app/ui/src/
 ├── components/
 │   └── Problems/
 │       └── ProblemsPanel.tsx           # Lint findings list with navigation
@@ -743,8 +743,8 @@ tpt-app/ui/src/
 
 ### Files to Modify
 
-- `tpt-app/ui/src/components/Editor/EditorPanel.tsx`: Wire up diagnostic markers
-- `tpt-app/ui/src/components/Dashboard/BuildDashboard.tsx`: Add Problems tab
+- `tpt-silicon-app/ui/src/components/Editor/EditorPanel.tsx`: Wire up diagnostic markers
+- `tpt-silicon-app/ui/src/components/Dashboard/BuildDashboard.tsx`: Add Problems tab
 
 ### React: useLint Hook
 
@@ -789,7 +789,7 @@ export function useLint(
         message: `[${d.rule}] ${d.message}`,
       }));
 
-      monaco.editor.setModelMarkers(model, 'tpt-lint', markers);
+      monaco.editor.setModelMarkers(model, 'tpt-silicon-lint', markers);
     } catch (err) {
       console.error('Lint failed:', err);
     }
@@ -813,29 +813,29 @@ export function useLint(
 
 ---
 
-## Sub-Phase 5.5: tpt-wave Panel (Waveform Viewer)
+## Sub-Phase 5.5: tpt-silicon-wave Panel (Waveform Viewer)
 
 **Goal**: Waveform viewer panel that loads VCD files and displays signal waveforms. Start with Canvas 2D rendering, plan for WebGPU later.
 
 ### Architecture
 
 The waveform viewer has two halves:
-1. **Backend** (`tpt-wave` library crate): VCD parsing, chunked loading, signal extraction
+1. **Backend** (`tpt-silicon-wave` library crate): VCD parsing, chunked loading, signal extraction
 2. **Frontend** (React component): Canvas-based waveform rendering, zoom/pan/cursors
 
 ### Files to Create/Modify
 
 ```
-tpt-wave/src/
+tpt-silicon-wave/src/
 ├── lib.rs                              # (MODIFY) Add VCD parsing, waveform data types
 ├── vcd.rs                              # VCD file parser
 ├── waveform.rs                         # WaveformSession: chunked data, signal queries
 └── protocol.rs                         # Protocol decoder types (UART, SPI stubs)
 
-tpt-app/src-tauri/src/commands/
+tpt-silicon-app/src-tauri/src/commands/
 └── wave.rs                             # Tauri IPC: load VCD, query signals
 
-tpt-app/ui/src/
+tpt-silicon-app/ui/src/
 ├── components/
 │   └── Waveform/
 │       ├── WaveformPanel.tsx            # Main waveform viewer panel
@@ -849,7 +849,7 @@ tpt-app/ui/src/
     └── waveformRenderer.ts             # Canvas 2D drawing routines
 ```
 
-### tpt-wave Library Crate (`tpt-wave/src/lib.rs`)
+### tpt-silicon-wave Library Crate (`tpt-silicon-wave/src/lib.rs`)
 
 Replace the stub with a real library:
 
@@ -908,7 +908,7 @@ impl WaveformSession {
 #[tauri::command]
 pub fn load_vcd(path: String) -> Result<WaveformSessionData, String> {
     let content = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    let session = tpt_wave::WaveformSession::from_vcd(&content)?;
+    let session = tpt_silicon_wave::WaveformSession::from_vcd(&content)?;
     Ok(WaveformSessionData {
         signals: session.signals,
         time_range: session.time_range,
@@ -990,7 +990,7 @@ This is a separate optimization pass — the Canvas version works for real desig
 ### Verification
 
 1. Click "Open VCD" button in waveform panel
-2. Load a VCD file produced by tpt-sim
+2. Load a VCD file produced by tpt-silicon-sim
 3. Signal names appear in left sidebar
 4. Waveforms render as digital step functions
 5. Zoom with mouse wheel, pan with drag
@@ -1000,15 +1000,15 @@ This is a separate optimization pass — the Canvas version works for real desig
 
 ## Sub-Phase 5.6: Layout Editor + DRC Overlay
 
-**Goal**: Visualize physical layouts from `tpt-place` and overlay DRC violations from `tpt-drc`.
+**Goal**: Visualize physical layouts from `tpt-silicon-place` and overlay DRC violations from `tpt-silicon-drc`.
 
 ### Files to Create
 
 ```
-tpt-app/src-tauri/src/commands/
+tpt-silicon-app/src-tauri/src/commands/
 └── layout.rs                           # Layout + DRC IPC commands
 
-tpt-app/ui/src/
+tpt-silicon-app/ui/src/
 ├── components/
 │   └── Layout/
 │       ├── LayoutPanel.tsx              # Main layout viewer panel
@@ -1064,7 +1064,7 @@ pub struct WireData {
 
 #[tauri::command]
 pub fn load_layout(layout_json: String) -> Result<LayoutData, String> {
-    let layout: tpt_layout::Layout = serde_json::from_str(&layout_json)
+    let layout: tpt_silicon_layout::Layout = serde_json::from_str(&layout_json)
         .map_err(|e| e.to_string())?;
 
     Ok(LayoutData {
@@ -1112,7 +1112,7 @@ When DRC runs, violations are overlaid on the layout canvas:
 
 ### Verification
 
-1. Load a layout from tpt-place output
+1. Load a layout from tpt-silicon-place output
 2. Cells render as colored rectangles within the die area
 3. Routing wires render as colored lines on metal layers
 4. Run DRC → violations appear as colored overlays
@@ -1123,15 +1123,15 @@ When DRC runs, violations are overlaid on the layout canvas:
 
 ## Sub-Phase 5.7: Documentation Viewer
 
-**Goal**: Render tpt-doc Markdown output in a preview panel.
+**Goal**: Render tpt-silicon-doc Markdown output in a preview panel.
 
 ### Files to Create
 
 ```
-tpt-app/src-tauri/src/commands/
-└── doc.rs                              # tpt-doc IPC wrapper
+tpt-silicon-app/src-tauri/src/commands/
+└── doc.rs                              # tpt-silicon-doc IPC wrapper
 
-tpt-app/ui/src/
+tpt-silicon-app/ui/src/
 ├── components/
 │   └── Docs/
 │       └── DocViewer.tsx                # Markdown renderer panel
@@ -1153,9 +1153,9 @@ pub struct DocOutput {
 pub fn generate_docs(source_path: String) -> Result<DocOutput, String> {
     let source = std::fs::read_to_string(&source_path)
         .map_err(|e| e.to_string())?;
-    let (file, _diags) = tpt_parse::parse(&source);
+    let (file, _diags) = tpt_silicon_parse::parse(&source);
 
-    let input = tpt_doc::DocInput {
+    let input = tpt_silicon_doc::DocInput {
         name: std::path::Path::new(&source_path)
             .file_stem()
             .unwrap_or_default()
@@ -1164,7 +1164,7 @@ pub fn generate_docs(source_path: String) -> Result<DocOutput, String> {
         file: &file,
     };
 
-    let markdown = tpt_doc::generate_markdown(&[input]);
+    let markdown = tpt_silicon_doc::generate_markdown(&[input]);
 
     Ok(DocOutput {
         markdown,
@@ -1175,7 +1175,7 @@ pub fn generate_docs(source_path: String) -> Result<DocOutput, String> {
 
 ### React: DocViewer
 
-Use a simple Markdown-to-HTML renderer (e.g., `react-markdown` or just `dangerouslySetInnerHTML` with a sanitization library). The panel renders the Markdown output from tpt-doc with a table of contents sidebar.
+Use a simple Markdown-to-HTML renderer (e.g., `react-markdown` or just `dangerouslySetInnerHTML` with a sanitization library). The panel renders the Markdown output from tpt-silicon-doc with a table of contents sidebar.
 
 ### Verification
 
@@ -1192,12 +1192,12 @@ Use a simple Markdown-to-HTML renderer (e.g., `react-markdown` or just `dangerou
 ### Files to Create
 
 ```
-tpt-app/src-tauri/src/
+tpt-silicon-app/src-tauri/src/
 ├── commands/
 │   └── project.rs                      # Project management IPC
 ├── watcher.rs                          # File system watcher (notify crate)
 
-tpt-app/ui/src/
+tpt-silicon-app/ui/src/
 ├── components/
 │   └── Sidebar/
 │       ├── FileTree.tsx                 # File explorer tree
@@ -1265,8 +1265,8 @@ use notify::{Watcher, RecursiveMode, Event};
 
 ### Files to Create/Modify
 
-- `tpt-app/src-tauri/tauri.conf.json`: Add bundle config
-- `tpt-app/src-tauri/Cargo.toml`: Add bundler features
+- `tpt-silicon-app/src-tauri/tauri.conf.json`: Add bundle config
+- `tpt-silicon-app/src-tauri/Cargo.toml`: Add bundler features
 
 ### Tauri Bundle Config
 
@@ -1317,7 +1317,7 @@ cargo tauri build --target x86_64-unknown-linux-gnu     # Linux
 
 ### Verification
 
-1. `cargo tauri build` produces installers in `tpt-app/src-tauri/target/release/bundle/`
+1. `cargo tauri build` produces installers in `tpt-silicon-app/src-tauri/target/release/bundle/`
 2. Windows: .exe installer runs and installs TPT Silicon
 3. macOS: .dmg mounts and拖到Applications
 4. Linux: .deb installs via dpkg
@@ -1336,7 +1336,7 @@ cargo tauri build --target x86_64-unknown-linux-gnu     # Linux
                         │            │
 5.4 Lint Integration ◄──┘            │
                                      │
-5.5 tpt-wave Panel ◄────────────────┘
+5.5 tpt-silicon-wave Panel ◄────────────────┘
                                      │
 5.6 Layout + DRC Panel ◄─────────────┤
                                      │

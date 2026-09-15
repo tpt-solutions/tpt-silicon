@@ -1,0 +1,24 @@
+[package]
+name = "tpt-silicon-lint"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "tpt-silicon-lint"
+path = "src/main.rs"
+
+[dependencies]
+tpt-silicon-parse = { path = "../tpt-silicon-parse" }
+tpt-silicon-ai = { path = "../tpt-silicon-ai", optional = true }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+clap = { version = "4", features = ["derive"] }
+
+[features]
+default = []
+ai = ["tpt-silicon-ai"]
+
+[lints]
+workspace = true

@@ -1,0 +1,10 @@
+[package]
+name = "tpt-silicon-wave"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Waveform viewer (Tauri + WebGPU) — scaffold pending, see src/lib.rs"
+
+[lints]
+workspace = true

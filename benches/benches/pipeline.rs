@@ -1,4 +1,4 @@
-//! Benchmarks for `tpt-synth` and `tpt-sim` on the shared `.silica` example
+//! Benchmarks for `tpt-silicon-synth` and `tpt-silicon-sim` on the shared `.silica` example
 //! designs (`spec.txt`'s "Benchmark suite vs. Yosys/Verilator" deliverable).
 //!
 //! This crate benchmarks TPT Silicon's own pipeline stages in isolation; it
@@ -12,13 +12,13 @@
 
 use criterion::{criterion_group, criterion_main, Criterion};
 
-fn build_tptir(src: &str) -> tpt_ir::Program {
-    let (ast, parse_diags) = silica_parse::parse(src);
+fn build_tptir(src: &str) -> tpt_silicon_ir::Program {
+    let (ast, parse_diags) = tpt_silica_parse::parse(src);
     assert_eq!(parse_diags, Vec::new());
-    let (checked, check_diags) = silica_typecheck::check(&ast);
+    let (checked, check_diags) = tpt_silica_typecheck::check(&ast);
     assert_eq!(check_diags, Vec::new());
-    let ir = silica_ir::lower(&checked);
-    silica_tptir::lower_program(&ir).expect("lower to TPT IR failed")
+    let ir = tpt_silica_ir::lower(&checked);
+    tpt_silica_tptir::lower_program(&ir).expect("lower to TPT IR failed")
 }
 
 const COUNTER: &str = include_str!("../../examples/counter.silica");
@@ -26,25 +26,25 @@ const FIFO: &str = include_str!("../../examples/fifo.silica");
 const UART_TX: &str = include_str!("../../examples/uart_tx.silica");
 
 fn bench_synth(c: &mut Criterion) {
-    let mut group = c.benchmark_group("tpt-synth");
+    let mut group = c.benchmark_group("tpt-silicon-synth");
     for (name, src) in [("counter", COUNTER), ("fifo", FIFO), ("uart_tx", UART_TX)] {
         let program = build_tptir(src);
         group.bench_function(name, |b| {
-            b.iter(|| tpt_synth::synthesize(std::hint::black_box(&program)));
+            b.iter(|| tpt_silicon_synth::synthesize(std::hint::black_box(&program)));
         });
     }
     group.finish();
 }
 
 fn bench_sim(c: &mut Criterion) {
-    let mut group = c.benchmark_group("tpt-sim/1000-cycles");
+    let mut group = c.benchmark_group("tpt-silicon-sim/1000-cycles");
     for (name, src) in [("counter", COUNTER), ("fifo", FIFO), ("uart_tx", UART_TX)] {
         let program = build_tptir(src);
-        let elaborated = tpt_synth::elaborate(&program);
+        let elaborated = tpt_silicon_synth::elaborate(&program);
         let module = elaborated.modules.into_iter().next().unwrap();
         group.bench_function(name, |b| {
             b.iter(|| {
-                let mut sim = tpt_sim::Simulator::new(module.clone());
+                let mut sim = tpt_silicon_sim::Simulator::new(module.clone());
                 for _ in 0..1000 {
                     sim.tick("clk");
                 }
@@ -57,14 +57,14 @@ fn bench_sim(c: &mut Criterion) {
 
 #[cfg(feature = "jit")]
 fn bench_sim_jit(c: &mut Criterion) {
-    let mut group = c.benchmark_group("tpt-sim-jit/1000-cycles");
+    let mut group = c.benchmark_group("tpt-silicon-sim-jit/1000-cycles");
     for (name, src) in [("counter", COUNTER), ("fifo", FIFO), ("uart_tx", UART_TX)] {
         let program = build_tptir(src);
-        let elaborated = tpt_synth::elaborate(&program);
+        let elaborated = tpt_silicon_synth::elaborate(&program);
         let module = elaborated.modules.into_iter().next().unwrap();
         group.bench_function(name, |b| {
             b.iter(|| {
-                let mut sim = tpt_sim::Simulator::new(module.clone());
+                let mut sim = tpt_silicon_sim::Simulator::new(module.clone());
                 if !sim.enable_jit() {
                     panic!("{name} should be JIT-applicable");
                 }

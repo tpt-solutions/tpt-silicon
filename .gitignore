@@ -8,7 +8,7 @@ Thumbs.db
 !.vscode/extensions.json
 *.log
 
-# Node (tpt-app/ui)
+# Node (tpt-silicon-app/ui)
 node_modules/
 dist/
 *.tsbuildinfo

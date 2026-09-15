@@ -1,5 +1,5 @@
 [package]
-name = "tpt-benches"
+name = "tpt-silicon-benches"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,20 +10,20 @@ publish = false
 
 [dev-dependencies]
 criterion = "0.5"
-silica-parse = { path = "../silica-parse" }
-silica-typecheck = { path = "../silica-typecheck" }
-silica-ir = { path = "../silica-ir" }
-silica-tptir = { path = "../silica-tptir" }
-tpt-synth = { path = "../tpt-synth" }
-tpt-sim = { path = "../tpt-sim" }
-tpt-ir = { path = "../tpt-ir" }
+tpt-silica-parse = { path = "../tpt-silica-parse" }
+tpt-silica-typecheck = { path = "../tpt-silica-typecheck" }
+tpt-silica-ir = { path = "../tpt-silica-ir" }
+tpt-silica-tptir = { path = "../tpt-silica-tptir" }
+tpt-silicon-synth = { path = "../tpt-silicon-synth" }
+tpt-silicon-sim = { path = "../tpt-silicon-sim" }
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
 
 [[bench]]
 name = "pipeline"
 harness = false
 
 [features]
-jit = ["tpt-sim/jit"]
+jit = ["tpt-silicon-sim/jit"]
 
 [lints]
 workspace = true

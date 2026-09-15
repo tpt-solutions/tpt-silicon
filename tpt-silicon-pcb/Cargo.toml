@@ -1,0 +1,16 @@
+[package]
+name = "tpt-silicon-pcb"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "PCB stackup, IPC-7351 footprints, and protocol-aware primitives shared between tpt-silicon-cam and tpt-silicon-place"
+
+[dependencies]
+tpt-silicon-layout = { path = "../tpt-silicon-layout" }
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
+serde = { version = "1.0", features = ["derive"] }
+thiserror = "1.0"
+
+[lints]
+workspace = true

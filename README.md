@@ -26,19 +26,19 @@ cd tpt-silicon
 cargo build --workspace
 
 # Scaffold a new Silica project
-cargo run -p silica-cli -- new my-project --template counter
+cargo run -p tpt-silica-cli -- new my-project --template counter
 cd my-project
-cargo run -p silica-cli -- check src/main.silica
-cargo run -p silica-cli -- build src/main.silica --backend verilog
+cargo run -p tpt-silica-cli -- check src/main.silica
+cargo run -p tpt-silica-cli -- build src/main.silica --backend verilog
 ```
 
-Once installed (`cargo install --path silica-cli`, see [Deploy / install](#deploy--install)),
-the binary is just `silica`, so the same commands become `silica new`, `silica check`,
-`silica build`.
+Once installed (`cargo install --path tpt-silica-cli`, see [Deploy / install](#deploy--install)),
+the binary is just `tpt-silica`, so the same commands become `tpt-silica new`, `tpt-silica check`,
+`tpt-silica build`.
 
 ## Starter templates
 
-`silica new <name> --template <template>` scaffolds a `Silica.toml`, `src/main.silica`,
+`tpt-silica new <name> --template <template>` scaffolds a `Silica.toml`, `src/main.silica`,
 `README.md`, `.gitignore`, and `tests/` directory. Four templates are available:
 
 | Template | Description |
@@ -54,36 +54,36 @@ the binary is just `silica`, so the same commands become `silica new`, `silica c
 
 | Crate | Role |
 |---|---|
-| `silica-parse` | Lexer (logos) + recursive-descent parser → AST |
-| `silica-typecheck` | Bidirectional type checker |
-| `silica-ir` | Typed flattened IR (signals/instances/processes) |
-| `silica-verilog` | IR → Verilog-2005 codegen |
-| `silica-tptir` | Silica IR → TPT IR (shared interchange format) |
-| `silica-cli` | Unified binary: `silica parse\|check\|build\|new` |
-| `silica-fmt` | Pretty-printer for Silica source with configurable style |
-| `silica-lint` | Linter for Silica source, pluggable rules + auto-fix |
-| `silica-ls` | LSP server for Silica (diagnostics, completion, go-to-def, hover, refactoring) |
+| `tpt-silica-parse` | Lexer (logos) + recursive-descent parser → AST |
+| `tpt-silica-typecheck` | Bidirectional type checker |
+| `tpt-silica-ir` | Typed flattened IR (signals/instances/processes) |
+| `tpt-silica-verilog` | IR → Verilog-2005 codegen |
+| `tpt-silica-tptir` | Silica IR → TPT IR (shared interchange format) |
+| `tpt-silica-cli` | Unified binary: `tpt-silica parse\|check\|build\|new` |
+| `tpt-silica-fmt` | Pretty-printer for Silica source with configurable style |
+| `tpt-silica-lint` | Linter for Silica source, pluggable rules + auto-fix |
+| `tpt-silica-ls` | LSP server for Silica (diagnostics, completion, go-to-def, hover, refactoring) |
 
 **Silicon tools** (consume Verilog/TPT IR):
 
 | Crate | Role |
 |---|---|
-| `tpt-parse` | Verilog/SystemVerilog subset parser |
-| `tpt-ir` | Shared TPT IR types + bincode serialization |
-| `tpt-lint` | Lint rule engine (50 rules, `--json` output) |
-| `tpt-fmt` | Verilog formatter (`--check`/`--write`, `install-git-hook`) |
-| `tpt-doc` | Documentation generator (Markdown) |
-| `tpt-synth` | RTL → netlist: elaboration, const-fold, bool-simplify, tech-map (sky130) |
-| `tpt-sim` | Event-driven 4-state interpreter (0/1/X/Z), VCD output |
-| `tpt-test` | Testbench generation + toggle-coverage tracking |
-| `tpt-wave` | Waveform viewer (stub — Tauri/WebGPU deferred) |
-| `tpt-pdk` | SkyWater 130nm PDK data (cell library, design rules, layer map) |
-| `tpt-layout` | Physical layout model (geometry, placement, routing, GDSII I/O) |
-| `tpt-place` | Placement & routing engine (floorplan, global/local place, CTS, power grid) |
-| `tpt-drc` | Design rule checker (R-tree spatial index, width/spacing/enclosure/antenna/density, LVS) |
-| `tpt-plugin` | Plugin system: `Pass`/`PlacePass`/`LintRule` traits, `PluginRegistry`, built-in optimizers |
-| `tpt-ai` | Optional AI integration: Ollama/OpenAI/OpenRouter/Anthropic/MCP clients |
-| `tpt-pkg` | Package manager (`tpt` binary): dependency resolution, `tpt add/update/build/test/doc` |
+| `tpt-silicon-parse` | Verilog/SystemVerilog subset parser |
+| `tpt-silicon-ir` | Shared TPT IR types + bincode serialization |
+| `tpt-silicon-lint` | Lint rule engine (50 rules, `--json` output) |
+| `tpt-silicon-fmt` | Verilog formatter (`--check`/`--write`, `install-git-hook`) |
+| `tpt-silicon-doc` | Documentation generator (Markdown) |
+| `tpt-silicon-synth` | RTL → netlist: elaboration, const-fold, bool-simplify, tech-map (sky130) |
+| `tpt-silicon-sim` | Event-driven 4-state interpreter (0/1/X/Z), VCD output |
+| `tpt-silicon-test` | Testbench generation + toggle-coverage tracking |
+| `tpt-silicon-wave` | Waveform viewer (stub — Tauri/WebGPU deferred) |
+| `tpt-silicon-pdk` | SkyWater 130nm PDK data (cell library, design rules, layer map) |
+| `tpt-silicon-layout` | Physical layout model (geometry, placement, routing, GDSII I/O) |
+| `tpt-silicon-place` | Placement & routing engine (floorplan, global/local place, CTS, power grid) |
+| `tpt-silicon-drc` | Design rule checker (R-tree spatial index, width/spacing/enclosure/antenna/density, LVS) |
+| `tpt-silicon-plugin` | Plugin system: `Pass`/`PlacePass`/`LintRule` traits, `PluginRegistry`, built-in optimizers |
+| `tpt-silicon-ai` | Optional AI integration: Ollama/OpenAI/OpenRouter/Anthropic/MCP clients |
+| `tpt-silicon-pkg` | Package manager (`tpt` binary): dependency resolution, `tpt add/update/build/test/doc` |
 
 Two further workspace members round out the 27 tool/library crates above: `tpt-app` (the desktop
 IDE, see below) and `benches` (Criterion benchmarks, `publish = false`, not a distributed tool).
@@ -93,8 +93,8 @@ For how these crates depend on each other, see [`docs/architecture.md`](docs/arc
 
 ## Desktop IDE
 
-`tpt-app/` is a Tauri 2 desktop application (Rust backend in `tpt-app/src-tauri/`, a Vite/React
-frontend in `tpt-app/ui/`) that hosts the tools above in one UI. See
+`tpt-app/` is a Tauri 2 desktop application (Rust backend in `tpt-silicon-app/src-tauri/`, a Vite/React
+frontend in `tpt-silicon-app/ui/`) that hosts the tools above in one UI. See
 [`docs/deployment.md`](docs/deployment.md) for how to build and bundle it.
 
 ## Configuration
@@ -116,7 +116,7 @@ cargo clippy --workspace --all-targets -- -D warnings  # CI denies warnings
 ## Deploy / install
 
 - Build release binaries: `cargo build --release --workspace` (output in `target/release/`).
-- Install a single tool: `cargo install --path silica-cli` (or any other tool crate).
+- Install a single tool: `cargo install --path tpt-silica-cli` (or any other tool crate).
 - Build the desktop app bundle: `cargo tauri build` (installer/`.dmg`/`.deb`/AppImage per OS).
 
 Full details, prerequisites, and per-OS notes: [`docs/deployment.md`](docs/deployment.md).

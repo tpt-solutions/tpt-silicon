@@ -13,16 +13,16 @@ cd tpt-silicon
 cargo build --workspace
 ```
 
-This builds every crate in the workspace, including `silica-cli` (the `silica` binary) and every
+This builds every crate in the workspace, including `tpt-silica-cli` (the `tpt-silica` binary) and every
 `tpt-*` tool.
 
 ## Scaffold a new project
 
-`silica new` creates a starter project — a `Silica.toml` manifest, a `src/main.silica` module, a
+`tpt-silica new` creates a starter project — a `Silica.toml` manifest, a `src/main.silica` module, a
 generated `README.md`, `.gitignore`, and an empty `tests/` directory:
 
 ```sh
-cargo run -p silica-cli -- new my-project --template counter
+cargo run -p tpt-silica-cli -- new my-project --template counter
 cd my-project
 ```
 
@@ -38,16 +38,16 @@ Four templates are available (`--template` defaults to `counter`):
 ## Check and build your project
 
 ```sh
-cargo run -p silica-cli -- check src/main.silica
-cargo run -p silica-cli -- build src/main.silica --backend verilog
+cargo run -p tpt-silica-cli -- check src/main.silica
+cargo run -p tpt-silica-cli -- build src/main.silica --backend verilog
 ```
 
 `check` parses and type-checks the module, reporting diagnostics with source spans. `build`
 compiles it to a backend:
 
 - `--backend verilog` (default) emits Verilog-2005 (`.v`).
-- `--backend tptir` emits a bincode-serialized TPT IR file (`.tptir`), consumed by `tpt-synth`,
-  `tpt-sim`, and `tpt-test`. See the [tool reference](tool-reference/README.md) for what each of
+- `--backend tptir` emits a bincode-serialized TPT IR file (`.tptir`), consumed by `tpt-silicon-synth`,
+  `tpt-silicon-sim`, and `tpt-silicon-test`. See the [tool reference](tool-reference/README.md) for what each of
   those tools does with it.
 
 ## Lint and format
@@ -56,12 +56,12 @@ Once you have Verilog output (or are working directly in Verilog/SystemVerilog),
 tools operate on it:
 
 ```sh
-cargo run -p tpt-lint -- src/main.v
-cargo run -p tpt-fmt -- --check src/main.v
+cargo run -p tpt-silicon-lint -- src/main.v
+cargo run -p tpt-silicon-fmt -- --check src/main.v
 ```
 
-See [`tool-reference/tpt-lint.md`](tool-reference/tpt-lint.md) and
-[`tool-reference/tpt-fmt.md`](tool-reference/tpt-fmt.md) for details, or run either binary with
+See [`tool-reference/tpt-silicon-lint.md`](tool-reference/tpt-silicon-lint.md) and
+[`tool-reference/tpt-silicon-fmt.md`](tool-reference/tpt-silicon-fmt.md) for details, or run either binary with
 `--help`.
 
 ## Try the desktop IDE
@@ -79,7 +79,7 @@ cargo install tauri-cli --version "^2"
 Then, from the repo root:
 
 ```sh
-cd tpt-app/src-tauri
+cd tpt-silicon-app/src-tauri
 cargo tauri dev
 ```
 

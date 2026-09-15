@@ -1,0 +1,55 @@
+[package]
+name = "tpt-silicon-app-tauri"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "TPT Silicon IDE — Tauri backend"
+
+[lib]
+name = "tpt_silicon_app_lib"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-fs = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-shell = "2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+dirs = "5.0"
+bincode = "1"
+
+# Workspace crate dependencies — in-process toolchain
+tpt-silica-parse = { path = "../../tpt-silica-parse" }
+tpt-silica-typecheck = { path = "../../tpt-silica-typecheck" }
+tpt-silica-ir = { path = "../../tpt-silica-ir" }
+tpt-silica-verilog = { path = "../../tpt-silica-verilog" }
+tpt-silica-tptir = { path = "../../tpt-silica-tptir" }
+tpt-silica-lint = { path = "../../tpt-silica-lint" }
+tpt-silica-fmt = { path = "../../tpt-silica-fmt" }
+tpt-silicon-parse = { path = "../../tpt-silicon-parse" }
+tpt-silicon-lint = { path = "../../tpt-silicon-lint" }
+tpt-silicon-ir = { path = "../../tpt-silicon-ir" }
+tpt-silicon-synth = { path = "../../tpt-silicon-synth" }
+tpt-silicon-sim = { path = "../../tpt-silicon-sim" }
+tpt-silicon-place = { path = "../../tpt-silicon-place" }
+tpt-silicon-drc = { path = "../../tpt-silicon-drc" }
+tpt-silicon-pdk = { path = "../../tpt-silicon-pdk" }
+tpt-silicon-layout = { path = "../../tpt-silicon-layout" }
+tpt-silicon-si-pi = { path = "../../tpt-silicon-si-pi" }
+tpt-silicon-smp = { path = "../../tpt-silicon-smp" }
+tpt-silicon-ai = { path = "../../tpt-silicon-ai" }
+
+# LSP integration
+tower-lsp = "0.20"
+tokio = { version = "1", features = ["rt-multi-thread", "io-util", "macros", "sync", "time"] }
+dashmap = "5"
+ropey = "1"
+tower = "0.4"
+futures = "0.3"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[lints]
+workspace = true

@@ -1,0 +1,18 @@
+[package]
+name = "tpt-silicon-smp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Semantic Manufacturing Payload: protocol-aware intent + parametric rules. Round-trip JSON for fab API integration (PcbWay, JLCPCB)."
+
+[dependencies]
+tpt-silicon-ir = { path = "../tpt-silicon-ir" }
+tpt-silicon-layout = { path = "../tpt-silicon-layout" }
+tpt-silicon-cam = { path = "../tpt-silicon-cam" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+ureq = { workspace = true }
+
+[lints]
+workspace = true
