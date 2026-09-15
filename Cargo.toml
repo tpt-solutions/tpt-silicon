@@ -23,6 +23,9 @@ members = [
     "tpt-layout",
     "tpt-place",
     "tpt-drc",
+    "tpt-dft",
+    "tpt-interposer",
+    "tpt-mfg-schema",
     "tpt-plugin",
     "tpt-ai",
     "tpt-pkg",
@@ -69,6 +72,7 @@ logos = "0.14"
 thiserror = "1.0"
 toml = "0.8"
 ureq = "2.12"
+uuid = { version = "1", features = ["v4", "serde"] }
 
 [workspace.lints.clippy]
 all = "warn"
