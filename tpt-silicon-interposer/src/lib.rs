@@ -1,4 +1,4 @@
-//! `tpt-interposer` — the RFC-001 ("spec2.txt") chiplet-first co-design
+//! `tpt-silicon-interposer` — the RFC-001 ("spec2.txt") chiplet-first co-design
 //! model: the silicon interposer / chiplet placement layout that
 //! downstream assembly tooling consumes as its placement reference.
 //!
@@ -6,7 +6,7 @@
 //! strength) and the carrier PCB (tpt-silicon-pcb) in the same unified data
 //! model." This crate is the interposer half of that data model.
 //!
-//! Conventions mirror [`tpt_layout`]: nanometer `i64` coordinates,
+//! Conventions mirror [`tpt_silicon_layout`]: nanometer `i64` coordinates,
 //! positions are bottom-left corners, top/right edges exclusive, and
 //! [`Orientation`] uses the same variants as cell placement. The serde
 //! shapes are byte-compatible with `tpt-ate-assembly`'s `InterposerLayout`

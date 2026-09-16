@@ -55,6 +55,9 @@ CI runs in this order: fmt → clippy → build → test. All must pass.
 | `tpt-silicon-plugin` | Plugin system: `Pass`/`PlacePass`/`LintRule` traits, `PluginRegistry`, built-in specialized optimizers |
 | `tpt-silicon-ai` | Optional AI integration: `AIProvider` trait, Ollama/OpenAI/OpenRouter/Anthropic/MCP clients |
 | `benches` | Criterion benchmarks for synth/sim on example designs |
+| `tpt-silicon-dft` | DFT insertion (mux-D scan on elaborated IR, bit-blasted vector registers) + good-machine scan pattern generation via tpt-silicon-sim; emits the tpt-ate handoff JSON |
+| `tpt-silicon-interposer` | RFC-001 §7 interposer/chiplet layout model, validation, JSON I/O (placement reference for tpt-ate-assembly) |
+| `tpt-silicon-mfg-schema` | RFC-002 §4 outcome schema (OutcomeReport/ManufacturingTrack/ConsentScope + RFC-003 TestOutcome) — the portfolio-shared types |
 
 ## Key dependency chains
 

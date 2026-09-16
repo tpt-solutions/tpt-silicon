@@ -1,4 +1,4 @@
-//! `tpt-interposer` CLI: validate an interposer layout file or write the
+//! `tpt-silicon-interposer` CLI: validate an interposer layout file or write the
 //! canonical inline-row example. Logic lives in the library; this binary
 //! only parses args and prints.
 
@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "tpt-interposer", about = "Interposer/chiplet layout model (RFC-001 §7)")]
+#[command(name = "tpt-silicon-interposer", about = "Interposer/chiplet layout model (RFC-001 §7)")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -40,14 +40,14 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     match cli.command {
         Command::Validate { path } => {
-            let layout = match tpt_interposer::from_json_file(&path) {
+            let layout = match tpt_silicon_interposer::from_json_file(&path) {
                 Ok(layout) => layout,
                 Err(e) => {
                     eprintln!("error: {e}");
                     return ExitCode::FAILURE;
                 }
             };
-            let issues = tpt_interposer::validate(&layout);
+            let issues = tpt_silicon_interposer::validate(&layout);
             if issues.is_empty() {
                 println!(
                     "{}: valid ({} chiplets, {} sites, extent {:?} nm)",
@@ -75,14 +75,17 @@ fn main() -> ExitCode {
                     }
                 }
             }
-            let layout =
-                tpt_interposer::InterposerLayout::inline_row("example-pkg", &chiplets, gap_nm);
-            let issues = tpt_interposer::validate(&layout);
+            let layout = tpt_silicon_interposer::InterposerLayout::inline_row(
+                "example-pkg",
+                &chiplets,
+                gap_nm,
+            );
+            let issues = tpt_silicon_interposer::validate(&layout);
             if !issues.is_empty() {
                 eprintln!("error: generated example failed validation: {issues:?}");
                 return ExitCode::FAILURE;
             }
-            match tpt_interposer::to_json_pretty(&layout) {
+            match tpt_silicon_interposer::to_json_pretty(&layout) {
                 Ok(json) => {
                     if let Err(e) = std::fs::write(&path, json + "\n") {
                         eprintln!("error: {e}");

@@ -63,7 +63,7 @@ pub struct ChainSummary {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ScanHandoff {
     pub design_name: String,
-    /// Producer identification (`tpt-dft <version>`).
+    /// Producer identification (`tpt-silicon-dft <version>`).
     pub produced_by: String,
     pub chains: Vec<ChainSummary>,
     /// The test program in `tpt-ate-test`'s input shape.
@@ -125,7 +125,7 @@ pub fn generate_handoff(
     };
     ScanHandoff {
         design_name,
-        produced_by: format!("tpt-dft {}", env!("CARGO_PKG_VERSION")),
+        produced_by: format!("tpt-silicon-dft {}", env!("CARGO_PKG_VERSION")),
         chains,
         ate_program,
         patterns: PatternSet {

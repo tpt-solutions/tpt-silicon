@@ -1,4 +1,4 @@
-//! `tpt-dft` CLI: insert scan chains into an elaborated `.tptir` netlist
+//! `tpt-silicon-dft` CLI: insert scan chains into an elaborated `.tptir` netlist
 //! and (optionally) generate the scan-pattern handoff JSON for
 //! `tpt-ate-test`. Logic lives in the library.
 
@@ -9,7 +9,7 @@ use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
 #[command(
-    name = "tpt-dft",
+    name = "tpt-silicon-dft",
     about = "DFT insertion (mux-D scan) and scan pattern generation over TPT IR"
 )]
 struct Cli {
@@ -21,7 +21,7 @@ struct Cli {
 enum Command {
     /// Insert scan chains into an elaborated netlist.
     Insert {
-        /// Input `.tptir` netlist (versioned bincode from `tpt-ir`).
+        /// Input `.tptir` netlist (versioned bincode from `tpt-silicon-ir`).
         input: PathBuf,
         /// Output netlist path (defaults to `<input>.dft.tptir`).
         #[arg(long, short)]
@@ -53,16 +53,18 @@ enum Command {
     },
 }
 
-fn load_program(path: &std::path::Path) -> Result<tpt_ir::Program, Box<dyn std::error::Error>> {
+fn load_program(
+    path: &std::path::Path,
+) -> Result<tpt_silicon_ir::Program, Box<dyn std::error::Error>> {
     let bytes = std::fs::read(path)?;
-    Ok(tpt_ir::from_bytes(&bytes)?)
+    Ok(tpt_silicon_ir::from_bytes(&bytes)?)
 }
 
 fn store_program(
     path: &PathBuf,
-    program: &tpt_ir::Program,
+    program: &tpt_silicon_ir::Program,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    std::fs::write(path, tpt_ir::to_bytes(program)?)?;
+    std::fs::write(path, tpt_silicon_ir::to_bytes(program)?)?;
     Ok(())
 }
 
@@ -73,7 +75,7 @@ fn main() -> ExitCode {
             let out = out.clone().unwrap_or_else(|| suffix_path(input, ".dft.tptir"));
             run(|| {
                 let program = load_program(input)?;
-                let insertion = tpt_dft::insert_scan(&program)?;
+                let insertion = tpt_silicon_dft::insert_scan(&program)?;
                 for chain in &insertion.chains {
                     println!(
                         "chain {} -> {} (clock {}, {} cells)",
@@ -92,19 +94,22 @@ fn main() -> ExitCode {
             let out = out.clone().unwrap_or_else(|| suffix_path(input, ".scan.json"));
             run(|| {
                 let program = load_program(input)?;
-                let insertion = tpt_dft::insert_scan(&program)?;
-                let options =
-                    tpt_dft::GenerateOptions { seed: *seed, random_vectors: *random_vectors };
-                let patterns = tpt_dft::generate_patterns(&insertion, options)?;
+                let insertion = tpt_silicon_dft::insert_scan(&program)?;
+                let options = tpt_silicon_dft::GenerateOptions {
+                    seed: *seed,
+                    random_vectors: *random_vectors,
+                };
+                let patterns = tpt_silicon_dft::generate_patterns(&insertion, options)?;
                 println!(
                     "generated {} capture vectors + flush ({} cycles) for {} cells",
                     patterns.vectors.len(),
                     patterns.flush.cycles,
                     patterns.chain_length
                 );
-                let handoff =
-                    tpt_dft::generate_handoff(&insertion, &patterns, lot_id, part_type, sblot_id);
-                std::fs::write(&out, tpt_dft::to_json_pretty(&handoff)? + "\n")?;
+                let handoff = tpt_silicon_dft::generate_handoff(
+                    &insertion, &patterns, lot_id, part_type, sblot_id,
+                );
+                std::fs::write(&out, tpt_silicon_dft::to_json_pretty(&handoff)? + "\n")?;
                 println!("wrote {}", out.display());
                 Ok(())
             })

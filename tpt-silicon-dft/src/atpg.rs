@@ -4,7 +4,7 @@
 //! Each capture vector shifts a stimulus through the chain (`scan_enable`
 //! high, `chain_length` shift cycles), then captures one functional cycle
 //! (`scan_enable` low with primary inputs applied) and records what the
-//! flops captured — computed by running `tpt-sim` on the scan netlist, so
+//! flops captured — computed by running `tpt-silicon-sim` on the scan netlist, so
 //! responses are the good-machine expected values. A chain-flush pattern
 //! (shift-only, no capture) rounds out the set for chain integrity checks
 //! on the tester.
@@ -16,8 +16,8 @@ use crate::scan::ScanInsertion;
 use crate::DftError;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
-use tpt_ir::{Edge, IrNode, NetId};
-use tpt_sim::Simulator;
+use tpt_silicon_ir::{Edge, IrNode, NetId};
+use tpt_silicon_sim::Simulator;
 
 /// One primary-input assignment for the capture cycle.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -93,7 +93,7 @@ pub fn generate_patterns(
     };
     let module = insertion.program.module(&top_name).ok_or(DftError::TopModuleMissing(top_name))?;
 
-    // Flat, instance-free netlists only — tpt-sim's documented scope.
+    // Flat, instance-free netlists only — tpt-silicon-sim's documented scope.
     for node in &module.body {
         if let IrNode::Instance(inst) = node {
             return Err(DftError::UnsupportedInstance(inst.name.clone()));
@@ -124,7 +124,7 @@ pub fn generate_patterns(
         .ports
         .iter()
         .filter(|p| {
-            p.direction == tpt_ir::PortDirection::Input
+            p.direction == tpt_silicon_ir::PortDirection::Input
                 && p.name != chain.scan_enable
                 && p.name != chain.scan_in
                 && p.net != clock_net
@@ -137,7 +137,7 @@ pub fn generate_patterns(
     let n = chain.cells.len();
     let mut sim = Simulator::new(module.clone());
     for (net, level) in &reset_inactive {
-        sim.state.insert(*net, tpt_sim::Value::from_u128(*level as u128, 1));
+        sim.state.insert(*net, tpt_silicon_sim::Value::from_u128(*level as u128, 1));
     }
 
     let mut vectors = Vec::new();
@@ -200,20 +200,20 @@ fn run_vector(
     reset_inactive: &[(NetId, bool)],
 ) -> ScanVector {
     // Shift-in: bit destined for cell N-1 goes in first (see ScanChain).
-    sim.set(&chain.scan_enable, tpt_sim::Value::from_u128(1, 1));
+    sim.set(&chain.scan_enable, tpt_silicon_sim::Value::from_u128(1, 1));
     for i in 0..n {
         let bit = stimulus[n - 1 - i] as u128;
-        sim.set(&chain.scan_in, tpt_sim::Value::from_u128(bit, 1));
+        sim.set(&chain.scan_in, tpt_silicon_sim::Value::from_u128(bit, 1));
         sim.tick(&chain.clock);
     }
 
     // Capture one functional cycle.
-    sim.set(&chain.scan_enable, tpt_sim::Value::from_u128(0, 1));
+    sim.set(&chain.scan_enable, tpt_silicon_sim::Value::from_u128(0, 1));
     for value in &pi {
         sim.set_bits(&value.port, value.bits);
     }
     for (net, level) in reset_inactive {
-        sim.state.insert(*net, tpt_sim::Value::from_u128(*level as u128, 1));
+        sim.state.insert(*net, tpt_silicon_sim::Value::from_u128(*level as u128, 1));
     }
     sim.tick(&chain.clock);
 

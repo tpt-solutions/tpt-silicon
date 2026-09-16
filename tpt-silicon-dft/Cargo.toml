@@ -1,0 +1,32 @@
+[package]
+name = "tpt-silicon-dft"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "DFT insertion (mux-D scan chains) and good-machine scan pattern generation over TPT IR"
+readme = "README.md"
+categories = ["development-tools", "science", "simulation"]
+keywords = ["dft", "scan-chain", "atpg", "eda", "semiconductor"]
+
+[dependencies]
+tpt-silicon-ir = { path = "../tpt-silicon-ir", version = "0.1.0" }
+tpt-silicon-sim = { path = "../tpt-silicon-sim", version = "0.1.0" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+clap = { workspace = true }
+
+[dev-dependencies]
+tpt-silicon-synth = { path = "../tpt-silicon-synth", version = "0.1.0" }
+tpt-silica-parse = { path = "../tpt-silica-parse", version = "0.1.0" }
+tpt-silica-typecheck = { path = "../tpt-silica-typecheck", version = "0.1.0" }
+tpt-silica-ir = { path = "../tpt-silica-ir", version = "0.1.0" }
+tpt-silica-tptir = { path = "../tpt-silica-tptir", version = "0.1.0" }
+
+[[bin]]
+name = "tpt-silicon-dft"
+path = "src/main.rs"
+
+[lints]
+workspace = true

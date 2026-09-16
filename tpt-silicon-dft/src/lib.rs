@@ -1,5 +1,5 @@
-//! `tpt-dft` — design-for-test insertion and scan pattern generation over
-//! `tpt-ir` (RFC-003 Phase 2's cross-repo blocker: the design-time half of
+//! `tpt-silicon-dft` — design-for-test insertion and scan pattern generation over
+//! `tpt-silicon-ir` (RFC-003 Phase 2's cross-repo blocker: the design-time half of
 //! test insertion, counterpart to `tpt-ate-test`'s operational execution).
 //!
 //! Two steps, both deterministic from their inputs:
@@ -9,19 +9,19 @@
 //!    in front of each flop, chained `scan_in → … → scan_out`. Vector
 //!    registers are bit-blasted into single-bit scan flops with a buffer
 //!    re-combining them, so the original wide net and all downstream
-//!    references keep working. After `tpt-synth`'s `tech_map`, the scan
+//!    references keep working. After `tpt-silicon-synth`'s `tech_map`, the scan
 //!    muxes become sky130 `mux2` cells in front of each `dfxtp` — a
 //!    standard mux-D scan topology.
 //!
 //! 2. [`generate_patterns`]: good-machine scan patterns — shift-in a
 //!    stimulus through the chain, capture one functional cycle, and record
-//!    the captured response computed with `tpt-sim` on the scan netlist.
+//!    the captured response computed with `tpt-silicon-sim` on the scan netlist.
 //!    Deterministic (zeros/ones/walking) plus seeded pseudo-random fills.
 //!    The export shape (`export` module) mirrors what `tpt-ate-test`
 //!    consumes as its test-program input, so the JSON handoff file moves
 //!    between the repos unmodified.
 //!
-//! Limitations, matching `tpt-sim`'s documented scope: pattern generation
+//! Limitations, matching `tpt-silicon-sim`'s documented scope: pattern generation
 //! requires a single rising-edge clock domain and a flat netlist (no
 //! `Instance` black boxes).
 
@@ -61,7 +61,7 @@ pub enum DftError {
     UnsupportedInstance(String),
 
     #[error("netlist file error: {0}")]
-    Ir(#[from] tpt_ir::IrError),
+    Ir(#[from] tpt_silicon_ir::IrError),
 }
 
 #[cfg(test)]
@@ -73,20 +73,20 @@ mod milestone_tests {
 
     use crate::{generate_handoff, generate_patterns, insert_scan, GenerateOptions};
     use std::path::Path;
-    use tpt_ir::{IrNode, NetRef, Program};
+    use tpt_silicon_ir::{IrNode, NetRef, Program};
 
     /// Elaborate an example design to a structural netlist (the pipeline
-    /// every other tool in the workspace uses; see `tpt-sim`'s tests).
+    /// every other tool in the workspace uses; see `tpt-silicon-sim`'s tests).
     fn elaborate_example(name: &str) -> Program {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("examples").join(name);
         let src = std::fs::read_to_string(path).unwrap();
-        let (ast, parse_diags) = silica_parse::parse(&src);
+        let (ast, parse_diags) = tpt_silica_parse::parse(&src);
         assert_eq!(parse_diags, Vec::new());
-        let (checked, check_diags) = silica_typecheck::check(&ast);
+        let (checked, check_diags) = tpt_silica_typecheck::check(&ast);
         assert_eq!(check_diags, Vec::new());
-        let ir = silica_ir::lower(&checked);
-        let tpt = silica_tptir::lower_program(&ir).expect("lower to TPT IR");
-        tpt_synth::elaborate(&tpt)
+        let ir = tpt_silica_ir::lower(&checked);
+        let tpt = tpt_silica_tptir::lower_program(&ir).expect("lower to TPT IR");
+        tpt_silicon_synth::elaborate(&tpt)
     }
 
     #[test]
@@ -102,7 +102,7 @@ mod milestone_tests {
         // mux2 cells and each scan flop (enable/reset-free) becomes a
         // sky130 DFF — the standard mux-D scan topology.
         let mut mapped = insertion.program.clone();
-        tpt_synth::tech_map(&mut mapped.modules[0]);
+        tpt_silicon_synth::tech_map(&mut mapped.modules[0]);
         let m = &mapped.modules[0];
         let mux2 = m
             .body
@@ -155,15 +155,15 @@ mod milestone_tests {
         let insertion = insert_scan(&elaborate_example("counter.silica")).expect("insert scan");
         let module = insertion.program.modules[0].clone();
         let chain = &insertion.chains[0];
-        let mut sim = tpt_sim::Simulator::new(module);
+        let mut sim = tpt_silicon_sim::Simulator::new(module);
 
         // Functional mode: enable counting, scan disabled — the scan mux
         // must be transparent.
-        sim.set(&chain.scan_enable, tpt_sim::Value::from_u128(0, 1));
-        sim.set("rst", tpt_sim::Value::from_u128(1, 1));
+        sim.set(&chain.scan_enable, tpt_silicon_sim::Value::from_u128(0, 1));
+        sim.set("rst", tpt_silicon_sim::Value::from_u128(1, 1));
         sim.tick("clk");
-        sim.set("rst", tpt_sim::Value::from_u128(0, 1));
-        sim.set("enable", tpt_sim::Value::from_u128(1, 1));
+        sim.set("rst", tpt_silicon_sim::Value::from_u128(0, 1));
+        sim.set("enable", tpt_silicon_sim::Value::from_u128(1, 1));
         sim.tick("clk");
         sim.tick("clk");
         assert_eq!(sim.get("count").bits, 2, "scan mux must not disturb function");
@@ -171,9 +171,9 @@ mod milestone_tests {
         // Shift mode: a known pattern walks through the chain; cell i ends
         // up holding stimulus[i].
         let stimulus: [u128; 8] = [1, 0, 1, 1, 0, 0, 0, 1];
-        sim.set(&chain.scan_enable, tpt_sim::Value::from_u128(1, 1));
+        sim.set(&chain.scan_enable, tpt_silicon_sim::Value::from_u128(1, 1));
         for i in 0..8 {
-            sim.set(&chain.scan_in, tpt_sim::Value::from_u128(stimulus[7 - i], 1));
+            sim.set(&chain.scan_in, tpt_silicon_sim::Value::from_u128(stimulus[7 - i], 1));
             sim.tick("clk");
         }
         for (i, cell) in chain.cells.iter().enumerate() {
@@ -181,7 +181,7 @@ mod milestone_tests {
         }
         // Four more zero-shifts drain the first four cells toward scan_out.
         for _ in 0..4 {
-            sim.set(&chain.scan_in, tpt_sim::Value::from_u128(0, 1));
+            sim.set(&chain.scan_in, tpt_silicon_sim::Value::from_u128(0, 1));
             sim.tick("clk");
         }
         assert_eq!(sim.state[&chain.cells[0].flop_net].bits, stimulus[4]);
@@ -198,7 +198,7 @@ mod milestone_tests {
         // outputs, so downstream full-width references keep working.
         let module = insertion.program.modules[0].clone();
         let has_recombination = module.body.iter().any(|n| match n {
-            IrNode::Gate(g) if g.op == tpt_ir::GateOp::Buf => {
+            IrNode::Gate(g) if g.op == tpt_silicon_ir::GateOp::Buf => {
                 matches!(&g.inputs[0], NetRef::Concat(_))
             }
             _ => false,
@@ -249,44 +249,44 @@ mod milestone_tests {
     fn multi_clock_designs_reject_pattern_generation_but_insert_chains() {
         // Two registers on different clocks: two chains insert fine; the
         // pattern generator refuses (documented single-domain scope).
-        let mut m = tpt_ir::Module::new("TwoDomains");
-        let mut net = |name: &str, kind: tpt_ir::SignalKind| {
-            let id = m.signals.len() as tpt_ir::NetId;
-            m.signals.push(tpt_ir::Signal {
+        let mut m = tpt_silicon_ir::Module::new("TwoDomains");
+        let mut net = |name: &str, kind: tpt_silicon_ir::SignalKind| {
+            let id = m.signals.len() as tpt_silicon_ir::NetId;
+            m.signals.push(tpt_silicon_ir::Signal {
                 name: name.into(),
                 kind,
-                ty: tpt_ir::Ty::bit(),
+                ty: tpt_silicon_ir::Ty::bit(),
                 init: None,
             });
             id
         };
-        let clk_a = net("clk_a", tpt_ir::SignalKind::Wire);
-        let clk_b = net("clk_b", tpt_ir::SignalKind::Wire);
-        let d = net("d", tpt_ir::SignalKind::Wire);
-        let qa = net("qa", tpt_ir::SignalKind::Reg);
-        let qb = net("qb", tpt_ir::SignalKind::Reg);
+        let clk_a = net("clk_a", tpt_silicon_ir::SignalKind::Wire);
+        let clk_b = net("clk_b", tpt_silicon_ir::SignalKind::Wire);
+        let d = net("d", tpt_silicon_ir::SignalKind::Wire);
+        let qa = net("qa", tpt_silicon_ir::SignalKind::Reg);
+        let qb = net("qb", tpt_silicon_ir::SignalKind::Reg);
         for (name, net_id) in [("clk_a", clk_a), ("clk_b", clk_b), ("d", d)] {
-            m.ports.push(tpt_ir::Port {
+            m.ports.push(tpt_silicon_ir::Port {
                 name: name.into(),
-                direction: tpt_ir::PortDirection::Input,
-                ty: tpt_ir::Ty::bit(),
+                direction: tpt_silicon_ir::PortDirection::Input,
+                ty: tpt_silicon_ir::Ty::bit(),
                 net: net_id,
             });
         }
-        m.body.push(IrNode::Register(tpt_ir::Register {
+        m.body.push(IrNode::Register(tpt_silicon_ir::Register {
             output: qa,
             data: NetRef::Net(d),
             clock: clk_a,
-            edge: tpt_ir::Edge::Rising,
+            edge: tpt_silicon_ir::Edge::Rising,
             enable: None,
             reset: None,
             init: None,
         }));
-        m.body.push(IrNode::Register(tpt_ir::Register {
+        m.body.push(IrNode::Register(tpt_silicon_ir::Register {
             output: qb,
             data: NetRef::Net(qa),
             clock: clk_b,
-            edge: tpt_ir::Edge::Rising,
+            edge: tpt_silicon_ir::Edge::Rising,
             enable: None,
             reset: None,
             init: None,

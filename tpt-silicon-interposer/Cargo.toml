@@ -1,0 +1,24 @@
+[package]
+name = "tpt-silicon-interposer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "RFC-001 interposer/chiplet placement layout model with validation and JSON I/O"
+readme = "README.md"
+categories = ["data-structures", "science"]
+keywords = ["interposer", "chiplet", "layout", "eda", "placement"]
+
+[dependencies]
+tpt-silicon-layout = { path = "../tpt-silicon-layout", version = "0.1.0" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+clap = { workspace = true }
+
+[[bin]]
+name = "tpt-silicon-interposer"
+path = "src/main.rs"
+
+[lints]
+workspace = true

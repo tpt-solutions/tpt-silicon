@@ -32,6 +32,9 @@ members = [
     "tpt-silicon-si-pi",
     "tpt-silicon-smp",
     "tpt-silicon-chiplet",
+    "tpt-silicon-dft",
+    "tpt-silicon-interposer",
+    "tpt-silicon-mfg-schema",
     "benches",
     "tpt-silicon-app",
     "tpt-silicon-app/src-tauri",
@@ -72,6 +75,9 @@ tpt-silicon-schematic = { path = "tpt-silicon-schematic" }
 tpt-silicon-si-pi = { path = "tpt-silicon-si-pi" }
 tpt-silicon-smp = { path = "tpt-silicon-smp" }
 tpt-silicon-chiplet = { path = "tpt-silicon-chiplet" }
+tpt-silicon-dft = { path = "tpt-silicon-dft", version = "0.1.0" }
+tpt-silicon-interposer = { path = "tpt-silicon-interposer", version = "0.1.0" }
+tpt-silicon-mfg-schema = { path = "tpt-silicon-mfg-schema", version = "0.1.0" }
 
 # External dependencies
 clap = { version = "4", features = ["derive"] }

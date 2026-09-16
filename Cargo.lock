@@ -4920,6 +4920,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpt-silicon-dft"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+ "tpt-silica-ir",
+ "tpt-silica-parse",
+ "tpt-silica-tptir",
+ "tpt-silica-typecheck",
+ "tpt-silicon-ir",
+ "tpt-silicon-sim",
+ "tpt-silicon-synth",
+]
+
+[[package]]
 name = "tpt-silicon-doc"
 version = "0.1.0"
 dependencies = [
@@ -4951,6 +4968,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpt-silicon-interposer"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+ "tpt-silicon-layout",
+]
+
+[[package]]
 name = "tpt-silicon-ir"
 version = "0.1.0"
 dependencies = [
@@ -4979,6 +5007,15 @@ dependencies = [
  "serde_json",
  "tpt-silicon-ai",
  "tpt-silicon-parse",
+]
+
+[[package]]
+name = "tpt-silicon-mfg-schema"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "uuid",
 ]
 
 [[package]]

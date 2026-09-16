@@ -1,0 +1,18 @@
+[package]
+name = "tpt-silicon-mfg-schema"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "The portfolio-shared manufacturing outcome schema: OutcomeReport, ManufacturingTrack, and the RFC-003 TestOutcome extension"
+readme = "README.md"
+categories = ["data-structures", "encoding"]
+keywords = ["schema", "manufacturing", "outcome-report", "yield", "semiconductor"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+
+[lints]
+workspace = true

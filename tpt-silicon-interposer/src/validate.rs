@@ -37,8 +37,11 @@ pub fn validate(layout: &InterposerLayout) -> Vec<LayoutIssue> {
     }
 
     let mut seen_sites = std::collections::BTreeSet::new();
-    let mut placed_rects: Vec<(&str, tpt_layout::geometry::Point, tpt_layout::geometry::Point)> =
-        Vec::new();
+    let mut placed_rects: Vec<(
+        &str,
+        tpt_silicon_layout::geometry::Point,
+        tpt_silicon_layout::geometry::Point,
+    )> = Vec::new();
     for site in &layout.sites {
         if !seen_sites.insert(site.site_id.as_str()) {
             issues.push(LayoutIssue::DuplicateSiteId { site_id: site.site_id.clone() });
@@ -97,8 +100,8 @@ pub fn validate(layout: &InterposerLayout) -> Vec<LayoutIssue> {
 mod tests {
     use super::*;
     use crate::layout::{DieSpec, SiteSpec};
-    use tpt_layout::geometry::Point;
-    use tpt_layout::placement::Orientation;
+    use tpt_silicon_layout::geometry::Point;
+    use tpt_silicon_layout::placement::Orientation;
 
     fn valid_layout() -> InterposerLayout {
         InterposerLayout {

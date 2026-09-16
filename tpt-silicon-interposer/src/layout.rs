@@ -1,8 +1,8 @@
 //! The interposer/chiplet placement layout model.
 
 use serde::{Deserialize, Serialize};
-use tpt_layout::geometry::Point;
-use tpt_layout::placement::Orientation;
+use tpt_silicon_layout::geometry::Point;
+use tpt_silicon_layout::placement::Orientation;
 
 /// One chiplet/die footprint in the package.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -18,7 +18,7 @@
 
 use crate::DftError;
 use serde::{Deserialize, Serialize};
-use tpt_ir::{
+use tpt_silicon_ir::{
     ConstValue, Edge, Gate, GateOp, IrNode, Module, Mux, NetId, NetRef, Port, PortDirection,
     Program, Register, ResetSpec, Signal, SignalKind, Ty,
 };
@@ -56,7 +56,7 @@ pub struct ScanInsertion {
 }
 
 /// Insert mux-D scan chains into the top module of an elaborated program.
-/// A single-module program with `top: None` (what `tpt-synth::elaborate`
+/// A single-module program with `top: None` (what `tpt-silicon-synth::elaborate`
 /// produces for single-design inputs) is accepted.
 pub fn insert_scan(program: &Program) -> Result<ScanInsertion, DftError> {
     let top_name = match &program.top {
@@ -114,7 +114,7 @@ pub fn insert_scan(program: &Program) -> Result<ScanInsertion, DftError> {
 
     // Single deterministic pass over the original body: registers become
     // scan-flop structures at their original position (so the
-    // dependency-ordered evaluation order `tpt-sim` relies on is kept),
+    // dependency-ordered evaluation order `tpt-silicon-sim` relies on is kept),
     // everything else is copied verbatim.
     let original_body = module.body.clone();
     let mut previous_cell: Vec<NetId> = scan_in_nets.clone();
@@ -279,7 +279,7 @@ fn slice_reset(reset: &ResetSpec, i: usize) -> ResetSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tpt_ir::Program;
+    use tpt_silicon_ir::Program;
 
     /// An elaborated 2-flop design: two 1-bit registers on one clock.
     fn two_flop_program() -> Program {

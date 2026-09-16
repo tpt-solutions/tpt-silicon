@@ -1,4 +1,4 @@
-//! `tpt-mfg-schema` — the portfolio-shared manufacturing outcome schema,
+//! `tpt-silicon-mfg-schema` — the portfolio-shared manufacturing outcome schema,
 //! defined by RFC-002 (`spec3.txt` §4) and extended by RFC-003 for the test
 //! & assembly stage.
 //!

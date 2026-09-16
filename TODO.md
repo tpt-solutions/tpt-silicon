@@ -208,6 +208,37 @@ system-level domain, per the RFC.)*
       verification delegated to the `tpt` CLI binary (which already pulls in `ed25519-dalek`
       via the wider dependency tree)
 
+## Phase 9 — Manufacturing Outcome Schema, DFT/ATPG, Interposer Reference (RFC-002 §4 + RFC-003)
+*(Implemented Sep 2026 (commit `d27b566`): the three deliverables `tpt-ate`'s build checklist
+names as its cross-repo blockers. Crate names follow the existing workspace convention
+(`tpt-` prefix, short names), not the RFC's `tpt-silicon-` placeholder names.)*
+- [x] `tpt-silicon-mfg-schema`: the canonical RFC-002 §4 outcome schema — `OutcomeReport` (verbatim
+      field list), `ManufacturingTrack` (`Pcb`, `WaferLitho(PatterningTech)`, extended with
+      `TestAssembly(TestOutcome)` per RFC-003), `ConsentScope` (§4.3), `SchemaVersion` (§4.5
+      readability gate), `Signature` (§4.8 offline signed-file mode), the
+      `ElectricalMeasurement`/`GeometryDeviation`/`YieldSummary`/`ProcessDeviation`
+      supporting types (first materializations of RFC-named-but-unimplemented types), plus
+      `TestOutcome`/`BinDistribution` with §4.4 minimum-cohort redaction and the
+      `WaferDieMap` format. `tpt-ate-aggregate` keeps a mirrored copy with identical serde
+      shapes until cross-repo publishing.
+- [x] `tpt-silicon-dft`: mux-D scan insertion on elaborated `tpt-ir` netlists (bit-blasted vector
+      registers with Buf recombination, one chain per clock domain, shared `scan_enable`,
+      enable-hold and per-bit reset preservation) + good-machine pattern generation
+      (zeros/ones/walking + seeded random fills; responses computed by `tpt-sim`) +
+      `ScanHandoff` JSON whose `AteTestProgram` mirrors `tpt-ate-test`'s input type
+      field-for-field (contract pinned by a consumer-side mirror test) + `tpt-silicon-dft`
+      insert/generate CLI. Milestone: counter.silica → elaborate → scan insert → patterns →
+      `tech_map` (8 sky130 `dfxtp_1` + ≥8 `mux2`), with functional-transparency and
+      shift-order verification through `tpt-sim`.
+- [x] `tpt-silicon-interposer`: the RFC-001 §7 interposer/chiplet layout model over `tpt-layout`'s
+      geometry conventions (nm i64, bottom-left) — footprints, sites, extent,
+      die-to-die `ChipletLink`s with `FabricConstraints`, validation (bounds, overlap,
+      duplicates, unknown refs), JSON I/O, `tpt-silicon-interposer` validate/example CLI. Serde
+      shapes byte-compatible with `tpt-ate-assembly`'s `InterposerLayout`, so layout files
+      carry through unmodified.
+- [x] Packaging: per-crate README, CHANGELOG, crates.io categories/keywords/description
+      (publishing itself deliberately deferred).
+
 ## Backlog — Deferred (not scheduled)
 - [x] AI integration: `AIProvider` trait, MCP client, OpenAI/Anthropic/Ollama clients, per-tool AI features, AI config plumbing (`[ai]` section of `tpt-silicon.toml`)
 - [ ] `tpt-telos` formal-verification compiler + SMP cryptographic proof manifest (RFC-001 Track 2
