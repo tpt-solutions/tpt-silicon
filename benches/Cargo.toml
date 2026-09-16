@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Criterion benchmarks for the tpt-silicon-synth and tpt-silicon-sim pipeline on the shared .silica example designs"
+readme = "README.md"
 publish = false
 
 [dependencies]

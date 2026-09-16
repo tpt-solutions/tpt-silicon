@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Manufacturing exporters for PCBs: Gerber (RS-274X), Excellon drill, BOM/CPL, zipped package"
+readme = "README.md"
+categories = ["development-tools", "hardware-support", "command-line-utilities"]
+keywords = ["pcb", "gerber", "excellon", "cam", "eda"]
 
 [dependencies]
 tpt-silicon-layout = { path = "../tpt-silicon-layout" }

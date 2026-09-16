@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Package manager for TPT Silicon/Silica projects with dependency resolution"
+readme = "README.md"
+categories = ["command-line-utilities", "development-tools", "config"]
+keywords = ["package-manager", "hdl", "eda", "silica", "fpga"]
 
 [[bin]]
 name = "tpt"

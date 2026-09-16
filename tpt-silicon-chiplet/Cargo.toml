@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "Chiplet-first co-design: UCIe interposer model that co-designs silicon micro-bumps and carrier-PCB breakout traces in one data structure."
+readme = "README.md"
+categories = ["development-tools", "hardware-support", "data-structures"]
+keywords = ["chiplet", "ucie", "interposer", "advanced-packaging", "eda"]
 
 [dependencies]
 tpt-silicon-ir = { path = "../tpt-silicon-ir" }

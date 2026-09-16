@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "LSP server for Silica source files (diagnostics, completion, go-to-def, hover, refactoring)"
+readme = "README.md"
+categories = ["development-tools", "command-line-utilities", "text-processing"]
+keywords = ["lsp", "language-server", "hdl", "silica", "editor"]
 
 [[bin]]
 name = "tpt-silica-ls"

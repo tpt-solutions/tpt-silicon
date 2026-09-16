@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Event-driven 4-state (0/1/X/Z) simulator over elaborated TPT IR netlists with VCD output"
+readme = "README.md"
+categories = ["simulation", "development-tools", "command-line-utilities"]
+keywords = ["simulator", "vcd", "verilog", "hdl", "eda"]
 
 [[bin]]
 name = "tpt-silicon-sim"

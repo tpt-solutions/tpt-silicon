@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Physical layout model for TPT Silicon"
+readme = "README.md"
+categories = ["hardware-support", "data-structures", "science"]
+keywords = ["eda", "layout", "gdsii", "pcb", "semiconductor"]
 
 [dependencies]
 tpt-silicon-pdk = { path = "../tpt-silicon-pdk" }

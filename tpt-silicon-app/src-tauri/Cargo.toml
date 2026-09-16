@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "TPT Silicon IDE — Tauri backend"
+readme = "README.md"
+publish = false
 
 [lib]
 name = "tpt_silicon_app_lib"

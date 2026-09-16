@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Silica HDL frontend: logos lexer and recursive-descent parser producing a spanned AST with error recovery"
+readme = "README.md"
+categories = ["parser-implementations", "compiler", "development-tools"]
+keywords = ["hdl", "parser", "lexer", "ast", "silica"]
 
 [dependencies]
 logos = "0.14"

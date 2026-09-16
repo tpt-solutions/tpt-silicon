@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Bidirectional type checker for Silica: signal kinds, width checks, single-writer rules, match exhaustiveness"
+readme = "README.md"
+categories = ["compiler", "development-tools"]
+keywords = ["hdl", "typecheck", "compiler", "silica", "hardware"]
 
 [dependencies]
 tpt-silica-parse = { path = "../tpt-silica-parse" }

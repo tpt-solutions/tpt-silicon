@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Opinionated Verilog/SystemVerilog formatter with --check/--write modes and git pre-commit hook"
+readme = "README.md"
+categories = ["development-tools", "command-line-utilities", "text-processing"]
+keywords = ["verilog", "formatter", "systemverilog", "hdl", "eda"]
 
 [[bin]]
 name = "tpt-silicon-fmt"

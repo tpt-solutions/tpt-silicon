@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "SkyWater 130nm PDK data — cell library, design rules, layer map"
+readme = "README.md"
+categories = ["hardware-support", "development-tools", "science"]
+keywords = ["pdk", "sky130", "eda", "semiconductor", "standard-cells"]
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }

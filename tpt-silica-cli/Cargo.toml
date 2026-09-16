@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Command-line front end for the Silica HDL: parse, check, build to Verilog or TPT IR, new-project scaffolding"
+readme = "README.md"
+categories = ["command-line-utilities", "compiler", "development-tools"]
+keywords = ["hdl", "cli", "compiler", "verilog", "silica"]
 
 [[bin]]
 name = "tpt-silica"

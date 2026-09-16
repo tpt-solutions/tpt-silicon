@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "Semantic Manufacturing Payload: protocol-aware intent + parametric rules. Round-trip JSON for fab API integration (PcbWay, JLCPCB)."
+readme = "README.md"
+categories = ["development-tools", "hardware-support", "encoding"]
+keywords = ["pcb", "manufacturing", "pcbway", "jlcpcb", "eda"]
 
 [dependencies]
 tpt-silicon-ir = { path = "../tpt-silicon-ir" }

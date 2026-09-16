@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "PCB stackup, IPC-7351 footprints, and protocol-aware primitives shared between tpt-silicon-cam and tpt-silicon-place"
+readme = "README.md"
+categories = ["development-tools", "hardware-support", "data-structures"]
+keywords = ["pcb", "footprint", "ipc-7351", "differential-pair", "eda"]
 
 [dependencies]
 tpt-silicon-layout = { path = "../tpt-silicon-layout" }

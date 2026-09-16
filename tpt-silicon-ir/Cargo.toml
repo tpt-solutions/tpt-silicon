@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "The shared TPT IR: two-layer module bodies (behavioral + structural primitives), versioned bincode serialization, fabric links"
+readme = "README.md"
+categories = ["data-structures", "encoding", "hardware-support"]
+keywords = ["ir", "netlist", "hdl", "eda", "semiconductor"]
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }

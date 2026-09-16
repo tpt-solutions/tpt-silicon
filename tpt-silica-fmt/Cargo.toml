@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Pretty-printer for Silica source files with configurable style"
+readme = "README.md"
+categories = ["text-processing", "command-line-utilities", "development-tools"]
+keywords = ["formatter", "hdl", "silica", "pretty-print", "style"]
 
 [[bin]]
 name = "tpt-silica-fmt"

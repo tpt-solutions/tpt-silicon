@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "TPT Silicon place and route"
+readme = "README.md"
+categories = ["hardware-support", "command-line-utilities", "science"]
+keywords = ["eda", "place-and-route", "clock-tree", "power-grid", "semiconductor"]
 
 [[bin]]
 name = "tpt-silicon-place"

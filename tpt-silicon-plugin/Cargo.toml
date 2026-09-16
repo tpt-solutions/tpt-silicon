@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "TPT Silicon plugin system: traits and registry for custom passes, lint rules, and codegen backends"
+readme = "README.md"
+categories = ["development-tools", "hardware-support", "science"]
+keywords = ["eda", "plugin", "synthesis", "compiler-passes", "semiconductor"]
 
 [dependencies]
 tpt-silicon-ir = { path = "../tpt-silicon-ir" }

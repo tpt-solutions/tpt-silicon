@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "RTL synthesis over TPT IR: elaboration, const-fold/bool-simplify, register dedup, sky130 tech map"
+readme = "README.md"
+categories = ["compiler", "command-line-utilities", "development-tools"]
+keywords = ["synthesis", "netlist", "sky130", "hdl", "eda"]
 
 [[bin]]
 name = "tpt-silicon-synth"

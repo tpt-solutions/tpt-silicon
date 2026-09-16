@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Linter for Silica source files with pluggable rule system and auto-fix"
+readme = "README.md"
+categories = ["development-tools", "command-line-utilities", "text-processing"]
+keywords = ["linter", "hdl", "silica", "static-analysis", "ci"]
 
 [[bin]]
 name = "tpt-silica-lint"

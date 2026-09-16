@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Verilog testbench generation with constrained-random stimulus and toggle coverage"
+readme = "README.md"
+categories = ["development-tools::testing", "command-line-utilities", "simulation"]
+keywords = ["testbench", "coverage", "verilog", "hdl", "eda"]
 
 [[bin]]
 name = "tpt-silicon-test"

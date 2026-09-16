@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "Signal-integrity and power-integrity solvers: DC/transient IR-drop (MNA), 2D/2.5D FDM impedance, thermal diffusion. Pure Rust, parallelised with rayon."
+readme = "README.md"
+categories = ["simulation", "science", "hardware-support"]
+keywords = ["signal-integrity", "power-integrity", "thermal", "impedance", "solver"]
 
 [dependencies]
 tpt-silicon-ir = { path = "../tpt-silicon-ir" }

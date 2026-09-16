@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Bridge lowering Silica IR into the shared TPT IR consumed by tpt-silicon-synth and tpt-silicon-sim"
+readme = "README.md"
+categories = ["compiler", "data-structures", "development-tools"]
+keywords = ["hdl", "silica", "ir", "compiler", "netlist"]
 
 [dependencies]
 tpt-silica-ir = { path = "../tpt-silica-ir" }

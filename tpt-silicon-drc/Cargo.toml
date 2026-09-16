@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "TPT Silicon design rule checker"
+readme = "README.md"
+categories = ["hardware-support", "command-line-utilities", "science"]
+keywords = ["drc", "eda", "lvs", "design-rules", "semiconductor"]
 
 [[bin]]
 name = "tpt-silicon-drc"

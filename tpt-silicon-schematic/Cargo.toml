@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "Schematic capture for TPT Silicon: graph-based netlist, hierarchical sheets, symbol editor, and netlist export into TPT IR"
+readme = "README.md"
+categories = ["development-tools", "data-structures", "hardware-support"]
+keywords = ["schematic", "eda", "netlist", "hardware"]
 
 [dependencies]
 serde = { workspace = true }

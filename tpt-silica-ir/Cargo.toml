@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Typed flattened IR for Silica: signals, instances, and clocked processes, with bincode serialization"
+readme = "README.md"
+categories = ["compiler", "data-structures"]
+keywords = ["hdl", "ir", "silica", "compiler", "hardware"]
 
 [dependencies]
 tpt-silica-parse = { path = "../tpt-silica-parse" }

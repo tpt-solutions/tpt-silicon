@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "TPT Silicon AI integration: provider-agnostic AI traits and clients (Ollama, OpenAI, OpenRouter, Anthropic, MCP)"
+readme = "README.md"
+categories = ["development-tools", "science", "config"]
+keywords = ["ai", "llm", "ollama", "mcp", "eda"]
 
 [features]
 default = []

@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Verilog-2005 code generator for Silica: clean always blocks, instances, and enum match lowered to case"
+readme = "README.md"
+categories = ["compiler", "hardware-support", "development-tools"]
+keywords = ["verilog", "hdl", "silica", "codegen", "compiler"]
 
 [dependencies]
 tpt-silica-ir = { path = "../tpt-silica-ir" }

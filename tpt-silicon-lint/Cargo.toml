@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Verilog/SystemVerilog lint engine with 50 rules, JSON output, and CI severity thresholds"
+readme = "README.md"
+categories = ["development-tools", "command-line-utilities", "text-processing"]
+keywords = ["verilog", "lint", "systemverilog", "hdl", "eda"]
 
 [[bin]]
 name = "tpt-silicon-lint"

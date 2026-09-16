@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Waveform viewer (Tauri + WebGPU) — scaffold pending, see src/lib.rs"
+readme = "README.md"
+categories = ["development-tools", "simulation"]
+keywords = ["waveform", "viewer", "vcd", "eda"]
 
 [lints]
 workspace = true

@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+description = "Markdown documentation generator for Verilog: module hierarchy and port/signal tables"
+readme = "README.md"
+categories = ["development-tools", "command-line-utilities", "text-processing"]
+keywords = ["verilog", "documentation", "markdown", "hdl", "eda"]
 
 [[bin]]
 name = "tpt-silicon-doc"
